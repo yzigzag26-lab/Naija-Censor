@@ -1,0 +1,156 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-ink-950 text-white/85 antialiased;
+    background-image:
+      radial-gradient(1100px 620px at 12% -12%, rgba(0, 168, 107, 0.18), transparent 62%),
+      radial-gradient(900px 520px at 96% -6%, rgba(221, 184, 106, 0.09), transparent 58%),
+      radial-gradient(700px 700px at 50% 110%, rgba(0, 135, 81, 0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: rgba(0, 168, 107, 0.35);
+    color: #ffffff;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-white;
+    text-wrap: balance;
+  }
+
+  a {
+    @apply transition-colors;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #2ccf8c;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #070b09;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1c2c25;
+    border-radius: 999px;
+    border: 2px solid #070b09;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2a4238;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-[1240px] px-5 sm:px-7 lg:px-8;
+  }
+
+  .panel {
+    @apply rounded-2xl border border-line bg-ink-850/70 shadow-card backdrop-blur-sm;
+  }
+
+  .panel-flush {
+    @apply rounded-2xl border border-line bg-ink-900/60;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[10.5px] uppercase tracking-[0.22em] text-naija-300/80;
+  }
+
+  .label {
+    @apply text-[11px] font-medium uppercase tracking-[0.16em] text-white/45;
+  }
+
+  .ticker-number {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+    letter-spacing: -0.045em;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-white/65;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line-strong bg-white/[0.04] px-4 py-2 text-[12.5px] font-medium text-white/80 transition hover:border-naija-400/50 hover:bg-naija-500/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-naija-400/40 bg-naija-500/15 px-4 py-2 text-[12.5px] font-semibold text-naija-200 transition hover:border-naija-300/70 hover:bg-naija-500/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .hairline {
+    @apply border-t border-line;
+  }
+
+  .row-hover {
+    @apply transition-colors hover:bg-white/[0.025];
+  }
+
+  .scroll-fade {
+    mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .glow-underline {
+    position: relative;
+  }
+  .glow-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 32%;
+    bottom: -10px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(44, 207, 140, 0.9), rgba(44, 207, 140, 0));
+  }
+
+  .mask-fade-b {
+    mask-image: linear-gradient(to bottom, black 60%, transparent);
+  }
+
+  .bg-noise {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
