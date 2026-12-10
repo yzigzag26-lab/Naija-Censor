@@ -60,7 +60,9 @@ export function LiveTicker({ live }: { live: LiveData }) {
           <span className="h-1.5 w-1.5 rounded-full bg-naija-400 animate-pulse-dot" aria-hidden />
           {ticking ? "streaming · 10 Hz" : "server snapshot"}
         </span>
-        <span className="chip">±{formatPercent(live.confidence_margin)} confidence</span>
+        <span className="chip">
+          {Math.round(live.ci_level * 100)}% interval · ±{formatPercent(live.confidence_margin)}
+        </span>
       </div>
 
       <h1 className="mt-6 text-[13px] font-normal text-white/45">
@@ -77,8 +79,9 @@ export function LiveTicker({ live }: { live: LiveData }) {
           className="ticker-number relative mt-1 font-mono text-[clamp(2.45rem,7.3vw,5.9rem)] whitespace-nowrap font-semibold leading-[0.92] text-white glow-underline"
         >
           <span className="sr-only">
-            Current estimated population {formatInt(population)}. Margin plus or minus{" "}
-            {formatPercent(live.confidence_margin)}.
+            Current estimated population {formatInt(population)}. {Math.round(live.ci_level * 100)}%
+            interval plus or minus {formatPercent(live.confidence_margin)}, from{" "}
+            {live.sources_count} dated sources.
           </span>
           <span aria-hidden="true">{formatInt(population)}</span>
         </p>
@@ -86,7 +89,7 @@ export function LiveTicker({ live }: { live: LiveData }) {
 
       <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div>
-          <p className="label">Confidence band</p>
+          <p className="label">{Math.round(live.ci_level * 100)}% interval</p>
           <p className="num mt-1 font-mono text-[13px] text-white/70">
             {formatInt(low)} <span className="text-white/45">—</span> {formatInt(high)}
           </p>
@@ -119,7 +122,9 @@ export function LiveTicker({ live }: { live: LiveData }) {
           <span className="num font-mono text-white/60">{formatInt(milestone.remaining)}</span> to go
         </span>
         <span className="text-white/20">·</span>
-        <span>{live.data_mode === "live" ? "live sources active" : "bundled calibration snapshots"}</span>
+        <span>
+          {live.sources_count} dated sources · vintage {live.data_vintage ?? "—"}
+        </span>
       </div>
     </div>
   );

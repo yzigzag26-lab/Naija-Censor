@@ -11,6 +11,7 @@ from ..db import get_db
 from ..schemas import (
     LivePopulationResponse,
     MethodologyResponse,
+    ProvenanceResponse,
     StatesResponse,
     ZoneSummary,
 )
@@ -55,6 +56,15 @@ def state_detail(state_code: str, db: Session = Depends(get_db)) -> dict:
 @router.get("/population/zones", response_model=list[ZoneSummary], summary="Geopolitical zone rollup")
 def zones(db: Session = Depends(get_db)) -> list[ZoneSummary]:
     return [ZoneSummary(**zone) for zone in model.zones_payload(db)]
+
+
+@router.get(
+    "/data/provenance",
+    response_model=ProvenanceResponse,
+    summary="Dated provenance for every input behind the ticker",
+)
+def provenance() -> ProvenanceResponse:
+    return ProvenanceResponse(**model.provenance_payload())
 
 
 @router.get("/methodology", response_model=MethodologyResponse, summary="Weights, formulas, sources, guardrails")

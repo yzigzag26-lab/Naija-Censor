@@ -44,6 +44,7 @@ def test_no_endpoint_emits_microsecond_timestamps(client):
         "/api/v1/news/verified?page_size=50",
         "/api/v1/news/signals",
         "/api/v1/methodology",
+        "/api/v1/data/provenance",
         "/api/v1/sources/status",
         "/api/v1/internal/calibration-history",
         "/api/v1/health",

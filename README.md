@@ -16,7 +16,7 @@ institutional signals from NPC, NIMC and NBS.
 |---|---|---|
 | Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, Lucide | SSR first paint, 100 ms client ticker, no polling |
 | Backend | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2 | Typed REST API, OpenAPI docs at `/api/docs` |
-| Engine | Weighted ensemble + velocity model | Pure, unit-tested functions (`backend/app/engine.py`) |
+| Engine | Inverse-variance ensemble + velocity model | Pure, unit-tested functions (`backend/app/engine.py`) |
 | Scheduling | APScheduler | 6-hourly news ingestion, 30-day dataset refresh |
 | Storage | SQLite by default, PostgreSQL 16 in production | Supabase/Render compatible; Redis optional |
 | AI | Gemini 2.5 Flash structured outputs | Deterministic heuristic extractor as fallback |
@@ -27,7 +27,7 @@ institutional signals from NPC, NIMC and NBS.
 |---|---|---|
 | FR-01 | Synchronized live ticker, ± confidence margin | `LiveTicker.tsx`, `GET /api/v1/population/live` |
 | FR-02 | Births / deaths / migration today + year-to-date | `VitalStatsGrid.tsx`, engine `day_and_year_stats` |
-| FR-03 | 40/30/20/10 weighted ensemble + confidence interval | `engine.compute_anchor`, `seed_data.ENSEMBLE_SNAPSHOTS` |
+| FR-03 | Inverse-variance ensemble + published 95% interval | `engine.combine_ensemble`, `data/calibration.json` |
 | FR-04 | AI news ingestion with a verification gate | `services/news.py`, Gemini schema, `POST /internal/sync` |
 | FR-05 | 36 states + FCT explorer (sort, filter, export) | `StateExplorer.tsx`, `GET /api/v1/population/states` |
 | FR-06 | Methodology & source transparency | `/methodology`, `GET /api/v1/methodology` |
@@ -60,7 +60,7 @@ Or use the shortcuts:
 make setup      # install everything
 make backend    # FastAPI on :8000
 make frontend   # Next.js on :3000
-make test       # 28 backend tests + hydration check
+make test       # 44 backend tests + hydration check
 make build      # production frontend build
 ```
 
@@ -70,26 +70,51 @@ The API docs are proxied at `/api-docs`; raw JSON is available under `/engine/*`
 
 ## The model
 
+Each source is first advanced from its own vintage to a common reference date
+at its own latest growth rate, then combined by inverse variance:
+
 ```
-P_anchor = 0.40·P_grid3 + 0.30·P_un_medium + 0.20·P_admin + 0.10·P_migration
-V_net    = (Annual_Births − Annual_Deaths + Annual_Net_Migration) / 31,536,000
-P_live(t)= P_anchor + (t_now_utc − T_anchor_utc) × V_net
+Pᵢ(t)     = Pᵢ(as_ofᵢ) · (1 + gᵢ)^years(t − as_ofᵢ)
+wᵢ        = (1/σᵢ²) / Σⱼ(1/σⱼ²)          (single weight capped at 45%)
+P_ref     = Σ wᵢ · Pᵢ(t_ref)
+V_net     = (births − deaths + net_migration) / 31,536,000
+P_live(t) = P_ref + (t_now_utc − T_ref_utc) × V_net
 ```
 
-Bundled reference snapshots (replaceable by live sync):
+Dated members (full provenance in [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md)):
 
-| Member | Weight | Value | As of | Source |
-|---|---:|---:|---|---|
-| GRID3 / WorldPop bottom-up | 40% | 231,800,000 | 2024-11 | satellite rooftop counts |
-| UN WPP 2024 medium variant | 30% | 237,527,000 | 2025-07 | UN Data Portal, location 566 |
-| NPC / NIMC / NBS administrative floor | 20% | 226,400,000 | 2025-09 | NIN + birth-registry coverage |
-| IOM DTM migration adjustment | 10% | 234,600,000 | 2025-06 | displacement & border flows |
+| Member | Printed value | As of | Aligned to today | σ | Weight |
+|---|---:|---|---:|---:|---:|
+| UN WPP 2024, medium variant | 242,431,832 | 2026-07 | 244,639,270 | ±3.0% + floor | 17.2% |
+| World Bank `SP.POP.TOTL` | 237,527,782 | 2025-07 | 244,701,878 | ±2.0% + floor | 33.0% |
+| GRID3/WorldPop v3.0 bottom-up | 237,345,980 | 2025-07 | 244,448,709 | ±1.08% + floor | 45.0% |
+| NPC/NBS 2022 projection | 216,783,400 | 2022-03 | 243,597,965 | ±6.0% + floor | 4.8% |
 
-→ anchor **232,718,100**, weighted SD ≈ 3.9 M, published margin **±1.70%** (floored at 1.2%,
-capped at 3.0%), net velocity **≈ 0.188 people/second**.
+→ ensemble **244,523,818**, 95% interval **238,615,464 – 250,432,172** (±2.42%),
+net velocity **0.1563 people/second** from UN WPP 2026 births 7,711,752 / deaths
+2,780,783 / net migration −2,810.
 
-State rows are projected from the 2006 census with state-specific growth, then scaled pro-rata so
-all 37 rows sum *exactly* to the national anchor. Population density uses official land areas.
+The interval is a Monte-Carlo 95% band from 20,000 draws, with a 1.2% shared
+uncertainty floor so correlated sources cannot pose as independent measurements,
+a **±2.0% floor** because no census has been held since 2006, and a ±4.0% cap.
+The point estimate is the exact analytic mean — Monte-Carlo noise never reaches
+the ticker.
+
+State rows start from the official NPC/NBS **2022** projections, are advanced at
+each state's own 2006→2022 compound growth rate, then scaled pro-rata so all 37
+rows sum *exactly* to the national ensemble. The 2006 census stays visible as a
+reference column. Density uses official land areas; fertility and median age are
+labelled zone-level NDHS 2023-24 models, not official state statistics.
+
+### Accuracy, honestly
+
+- Three of the four members lean on UN WPP (the World Bank series is harmonised;
+  GRID3 is rescaled to the UN control total). The shared floor exists for that.
+- NIMC's ~142 million enrolments and ~100 million issued NINs measure
+  registration, not residence, so they are reference points — never a member.
+- ±2% on 244.5 million is about ±5 million people. That is the credible ceiling
+  until Nigeria publishes a new census; a narrower claim would be false
+  precision.
 
 ### Guardrails
 
@@ -98,7 +123,7 @@ all 37 rows sum *exactly* to the national anchor. Population density uses offici
   written to `calibration_audit` with actor + reason.
 - Verified signals require credibility ≥ 0.55 **and** a high-trust domain (.gov.ng, UN, World Bank,
   IOM, DHS) — or an explicit admin approval.
-- A failed UN/World Bank/HDX fetch logs a `fallback` audit row and keeps the bundled snapshot; the
+- A failed UN/World Bank/HDX fetch logs a `fallback` audit row and keeps the dated dataset; the
   ticker never breaks because a third party is down.
 
 ---
@@ -115,6 +140,7 @@ all 37 rows sum *exactly* to the national anchor. Population density uses offici
 | GET | `/api/v1/news/signals` | all signals incl. unverified, for transparency |
 | POST | `/api/v1/news/{id}/approve` | admin approval gate |
 | GET | `/api/v1/methodology` | weights, formulas, sources, guardrails as JSON |
+| GET | `/api/v1/data/provenance` | every dated input, license, reference point and caveat |
 | GET | `/api/v1/sources/status` | last ETL attempt per source |
 | POST | `/api/v1/internal/sync` | protected sync: UN/World Bank/HDX + Gemini extraction |
 | POST | `/api/v1/internal/recalibrate` | force recalibration from the current ensemble |
@@ -129,14 +155,18 @@ curl -s http://localhost:8000/api/v1/population/live | jq
 
 ```json
 {
-  "server_utc": "2026-12-10T14:04:06Z",
-  "anchor_population": 232718100,
-  "current_population": 232718575,
-  "confidence_margin": 0.017,
-  "net_per_second": 0.1877,
-  "confidence_band": { "low": 228762800, "high": 236673900 },
-  "today": { "births": 13843, "deaths": 4280, "net_migration": -56, "net_growth": 9507 },
-  "data_mode": "bundled"
+  "server_utc": "2026-12-10T19:20:54.990Z",
+  "anchor_population": 244523818,
+  "current_population": 244523819,
+  "confidence_margin": 0.0242,
+  "ci_level": 0.95,
+  "confidence_band": { "low": 238606342, "high": 250441295 },
+  "net_per_second": 0.15627,
+  "annual_flows": { "births": 7711752, "deaths": 2780783, "net_migration": -2810 },
+  "today": { "births": 17033, "deaths": 6142, "net_migration": -6, "net_growth": 10885 },
+  "data_vintage": "2026-12-10",
+  "sources_count": 4,
+  "precision": { "weighted_sd": 3010231, "draws": 20000, "applied_floor": null }
 }
 ```
 
@@ -163,14 +193,16 @@ extended with BeautifulSoup selectors; failures degrade to cached snapshots by d
 ## Testing
 
 ```bash
-cd backend  && .venv/bin/python -m pytest -q    # 28 passed
+cd backend  && .venv/bin/python -m pytest -q    # 44 passed
 cd frontend && npx tsc --noEmit                 # strict type check
 cd frontend && npm run test:hydration           # SSR vs client render parity
 cd frontend && npm run build                    # production build
 ```
 
-Coverage includes ensemble weighting and CI clamping, velocity/flow maths, exact state allocation,
-zone rollups, sort/filter behaviour, the verification gate, admin auth, graceful sync failure, and
+Coverage includes source-alignment maths, inverse-variance weighting, the weight cap, Monte-Carlo
+interval floors/caps and determinism, velocity/flow maths, exact state allocation, dataset
+provenance integrity (dated members, licenses, official census totals), zone rollups, sort/filter
+behaviour, the verification gate, admin auth, graceful sync failure, and
 **ISO-8601 millisecond serialization** (a microsecond timestamp makes Safari produce `Invalid Date`,
 which surfaced as React's "Text content does not match server-rendered HTML").
 
@@ -223,13 +255,15 @@ Frontend (`frontend/.env.local`):
 │   │   ├── engine.py          # pure ensemble + ticker maths
 │   │   ├── models.py          # SQLAlchemy schema (TAD §2.5)
 │   │   ├── schemas.py         # Pydantic response contracts
-│   │   ├── seed_data.py       # dated snapshots, 37 state rows, fixtures
+│   │   ├── dataset.py         # dated calibration loader (JSON → typed models)
+│   │   ├── data/              # calibration.json, states.json
+│   │   ├── seed_data.py       # offline news fixtures only
 │   │   ├── seed.py            # idempotent bootstrap
 │   │   ├── scheduler.py       # APScheduler jobs
 │   │   ├── routers/           # population, news, internal
 │   │   └── services/          # model state, sources, AI news pipeline
-│   ├── scripts/import_grid3.py
-│   ├── tests/                 # 28 tests
+│   ├── scripts/               # import_grid3.py, refresh_calibration.py
+│   ├── tests/                 # 44 tests
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── frontend/
@@ -238,6 +272,7 @@ Frontend (`frontend/.env.local`):
 │       ├── components/        # ticker, vitals, state explorer, signals, dial, sources
 │       ├── scripts/           # hydration regression check
 │       └── lib/               # typed API client + formatters
+├── docs/DATA_SOURCES.md       # every source, vintage, license, caveat
 ├── docs/DEPLOYMENT.md
 ├── render.yaml
 └── Makefile
@@ -262,11 +297,15 @@ The source specification is archived at [`docs/PRD-v1.0.pdf`](docs/PRD-v1.0.pdf)
 
 ## Known limitations
 
-- Bundled snapshots are dated reference values, not a live pull. Run `POST /api/v1/internal/sync`
-  with outbound network access (or mount the app where the UN/World Bank APIs are reachable) to
-  refresh them.
-- The sandbox/CI environment used to build this has no internet egress beyond package registries;
-  ingestion therefore exercises its fallback path and the UI labels it "bundled snapshots".
+- The calibration is a **dated dataset**, not a live pull. Values were retrieved on 2026-12-10 and
+  every member keeps its publisher's vintage; `scripts/refresh_calibration.py` (or
+  `POST /api/v1/internal/sync` with egress) refreshes the World Bank/UN members under the 5% drift
+  guardrail.
+- The build sandbox has no outbound Python HTTP, so the live fetchers exercise their fallback path.
+  Data acquisition was done over HTTPS and transcribed into the versioned JSON with retrieval dates;
+  the refresh script is the supported path where egress exists.
+- Provisional numbers move: the 2023 census was postponed, NIMC enrolment is not residence, and
+  World Bank/GRID3 totals are UN-harmonised. See [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
 - NPC/NBS/NIMC HTML scrapers need selectors updated when those portals change; the RSS + API paths
   are the stable ones.
 - A real census release should replace the ensemble outright — the admin calibration +
@@ -274,5 +313,6 @@ The source specification is archived at [`docs/PRD-v1.0.pdf`](docs/PRD-v1.0.pdf)
 
 ## License
 
-Code MIT. Methodology and published figures CC BY 4.0 — cite “NaijaCensor, weighted ensemble
-estimate, anchor timestamp + margin”.
+Code MIT. Methodology and published figures CC BY 4.0 — cite “NaijaCensor, inverse-variance
+ensemble estimate, anchor timestamp + 95% interval”. Source datasets keep their own licenses
+(UN WPP CC BY 3.0 IGO, World Bank and WorldPop CC BY 4.0, NPC/NBS government publication).

@@ -14,7 +14,7 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import settings
@@ -108,7 +108,37 @@ class TTLCache:
 cache = TTLCache(settings.cache_ttl_seconds)
 
 
+# Additive-only migrations so a database created by an earlier release keeps
+# working when new calibration columns appear. No destructive DDL, ever.
+_ADDITIVE_COLUMNS: dict[str, dict[str, str]] = {
+    "model_parameters": {
+        "ci_low": "BIGINT",
+        "ci_high": "BIGINT",
+        "ci_level": "FLOAT DEFAULT 0.95",
+        "data_vintage": "VARCHAR(40)",
+    },
+    "state_demographics": {
+        "projection_2022_population": "BIGINT",
+        "growth_source": "VARCHAR(160)",
+    },
+}
+
+
+def _apply_additive_migrations() -> None:
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    with engine.begin() as connection:
+        for table, columns in _ADDITIVE_COLUMNS.items():
+            if table not in tables:
+                continue
+            existing = {column["name"] for column in inspector.get_columns(table)}
+            for name, ddl in columns.items():
+                if name not in existing:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
 def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(bind=engine)
+    _apply_additive_migrations()

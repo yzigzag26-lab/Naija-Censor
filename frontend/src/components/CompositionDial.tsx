@@ -4,10 +4,10 @@ import type { EnsembleMember } from "@/lib/types";
 const COLORS = ["#2CCF8C", "#DDB86A", "#7DD3FC", "#A78BFA"];
 
 const SHORT: Record<string, string> = {
-  grid3_bottom_up: "GRID3 / WorldPop",
-  un_medium: "UN WPP",
-  admin_calibrated: "NPC / NIMC / NBS",
-  migration_adjusted: "IOM migration",
+  grid3_worldpop: "GRID3 / WorldPop",
+  un_wpp_2024: "UN WPP 2024",
+  world_bank_pop: "World Bank",
+  npc_2022: "NPC / NBS",
 };
 
 export function CompositionDial({ members }: { members: EnsembleMember[] }) {
@@ -21,7 +21,7 @@ export function CompositionDial({ members }: { members: EnsembleMember[] }) {
       <div className="relative flex items-center justify-between">
         <div>
           <p className="eyebrow">Ensemble composition</p>
-          <p className="mt-1 text-[12px] text-white/45">Weighted anchor inputs</p>
+          <p className="mt-1 text-[12px] text-white/45">Inverse-variance weights</p>
         </div>
         <span className="chip">FR-03</span>
       </div>
@@ -52,7 +52,7 @@ export function CompositionDial({ members }: { members: EnsembleMember[] }) {
             })}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/40">anchor</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/40">ensemble</span>
             <span className="num text-[15px] font-semibold text-white">
               {members[0] ? formatCompact(members.reduce((acc, m) => acc + m.value * m.weight, 0)) : "—"}
             </span>
@@ -73,10 +73,13 @@ export function CompositionDial({ members }: { members: EnsembleMember[] }) {
                     {SHORT[member.key] ?? member.label}
                   </span>
                   <span className="num shrink-0 font-mono text-[11px] text-white/55">
-                    {formatPercent(member.weight, 0)}
+                    {formatPercent(member.weight, 1)}
                   </span>
                 </div>
-                <div className="num font-mono text-[10px] text-white/45">{formatCompact(member.value)}</div>
+                <div className="num font-mono text-[10px] text-white/45">
+                  {formatCompact(member.value)}
+                  {member.sd ? ` · σ ${formatCompact(member.sd)}` : ""}
+                </div>
               </div>
             </li>
           ))}

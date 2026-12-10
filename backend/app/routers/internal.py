@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,8 +14,7 @@ from ..db import cache, get_db
 from ..models import CalibrationAudit
 from ..schemas import SourceStatusOut, SyncReport
 from ..timeutil import iso_ms
-from .. import engine
-from ..seed_data import VITAL_ANNUAL
+from .. import __version__, dataset, engine
 from ..services import model, news, sources
 from .news import require_admin
 
@@ -32,7 +32,12 @@ def health(db: Session = Depends(get_db)) -> dict:
         "cache": cache.backend,
         "ai_engine": "gemini-2.5-flash" if settings.gemini_api_key else "heuristic-fallback",
         "anchor_population": params.anchor_population,
-        "version": "1.0.0",
+        "confidence_margin": params.confidence_margin,
+        "ci_low": params.ci_low,
+        "ci_high": params.ci_high,
+        "data_vintage": params.data_vintage,
+        "dataset_sources": len(dataset.calibration().members),
+        "version": __version__,
     }
 
 
@@ -88,10 +93,9 @@ def calibration_history(db: Session = Depends(get_db), limit: int = 20) -> list[
     summary="Force a recalibration from the current ensemble (admin)",
 )
 def recalibrate(db: Session = Depends(get_db)) -> dict:
+    cal = dataset.calibration()
     anchor = model.anchor_result()
-    speeds = engine.speed_vector(
-        VITAL_ANNUAL["births"], VITAL_ANNUAL["deaths"], VITAL_ANNUAL["net_migration"]
-    )
+    speeds = engine.speed_vector(cal.vital.births, cal.vital.deaths, cal.vital.net_migration)
     row = model.apply_calibration(
         db,
         anchor_population=anchor.population,
@@ -99,7 +103,19 @@ def recalibrate(db: Session = Depends(get_db)) -> dict:
         deaths_per_second=speeds["deaths_per_second"],
         net_migration_per_second=speeds["net_migration_per_second"],
         confidence_margin=anchor.confidence_margin,
-        notes="Manual recalibration from bundled ensemble",
+        ci_low=anchor.ci_low,
+        ci_high=anchor.ci_high,
+        ci_level=anchor.ci_level,
+        data_vintage=cal.generated_at[:10],
+        weights={m.key: m.weight for m in anchor.members},
+        ensemble=json.loads(model.ensemble_json(anchor, cal)),
+        notes="Manual recalibration from the dated calibration dataset",
         actor="api:recalibrate",
     )
-    return {"ok": True, "anchor_population": row.anchor_population, "confidence_margin": row.confidence_margin}
+    return {
+        "ok": True,
+        "anchor_population": row.anchor_population,
+        "confidence_margin": row.confidence_margin,
+        "ci_low": row.ci_low,
+        "ci_high": row.ci_high,
+    }

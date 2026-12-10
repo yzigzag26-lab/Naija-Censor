@@ -11,7 +11,7 @@ const CARDS = [
   {
     key: "births",
     label: "Births",
-    hint: "NDHS fertility → live flow",
+    hint: "UN WPP 2026 births",
     icon: Baby,
     tone: "text-naija-300",
     ring: "border-naija-400/25",
@@ -20,7 +20,7 @@ const CARDS = [
   {
     key: "deaths",
     label: "Deaths",
-    hint: "NDHS / UN WPP mortality",
+    hint: "UN WPP 2026 deaths",
     icon: HeartPulse,
     tone: "text-rose-300",
     ring: "border-rose-300/20",
@@ -29,7 +29,7 @@ const CARDS = [
   {
     key: "net_migration",
     label: "Net migration",
-    hint: "IOM DTM & border flows",
+    hint: "UN WPP net migration",
     icon: PlaneTakeoff,
     tone: "text-sky-300",
     ring: "border-sky-300/20",

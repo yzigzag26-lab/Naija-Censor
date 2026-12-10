@@ -28,6 +28,25 @@ export interface LiveData {
   next_milestone: { target: number; remaining: number; reached_at_estimate: string | null };
   calibration_notes: string | null;
   data_mode: "live" | "bundled";
+  ci_level: number;
+  data_vintage: string | null;
+  dataset_generated_at: string | null;
+  sources_count: number;
+  precision: {
+    method: string;
+    weights: Record<string, number> | null;
+    draws: number | null;
+    shared_uncertainty_floor: number | null;
+    applied_floor: string | null;
+    weighted_sd: number | null;
+    growth_check: {
+      vital_growth_per_year: number;
+      vital_growth_rate: number;
+      implied_annual_growth: number;
+      delta_vs_anchor_percent: number;
+    };
+    caveat: string;
+  };
 }
 
 export interface StateRow {
@@ -43,7 +62,9 @@ export interface StateRow {
   density_per_km2: number | null;
   share_of_national: number;
   census_2006_population: number | null;
+  projection_2022_population: number | null;
   source_tag: string | null;
+  growth_source: string | null;
   updated_at: string | null;
 }
 
@@ -99,6 +120,23 @@ export interface EnsembleMember {
   url: string;
   method: string;
   variance_note: string;
+  license: string;
+  tier: string;
+  raw_value: number | null;
+  sd_relative: number;
+  annual_growth_pct: number;
+  sd: number;
+}
+
+export interface ReferencePoint {
+  key: string;
+  label: string;
+  value: number;
+  as_of: string;
+  publisher: string;
+  url: string;
+  tier: string;
+  note: string;
 }
 
 export interface Methodology {
@@ -109,6 +147,9 @@ export interface Methodology {
   members: EnsembleMember[];
   anchor_population: number;
   anchor_timestamp: string;
+  ci_low: number | null;
+  ci_high: number | null;
+  ci_level: number;
   weighted_sd: number;
   confidence_margin: number;
   confidence_method: string;
@@ -116,6 +157,7 @@ export interface Methodology {
     births: number;
     deaths: number;
     net_migration: number;
+    year: number;
     as_of: string;
     notes: string;
     sources: { label: string; url: string }[];
@@ -125,7 +167,14 @@ export interface Methodology {
   verification_policy: string;
   ai_extraction_schema: Record<string, string>;
   sync_cadence: Record<string, string>;
-  source_links: { label: string; url: string }[];
+  source_links: { label: string; url: string; as_of?: string; tier?: string }[];
+  dataset: {
+    calibration: { schema_version: string; generated_at: string; members: number; notes: string };
+    states: { count: number; generated_at: string; source: Record<string, string> };
+    vital: { year: number; as_of: string; source: string; url: string };
+  };
+  reference_points: ReferencePoint[];
+  precision_ceiling: string;
 }
 
 export interface SourceStatus {
