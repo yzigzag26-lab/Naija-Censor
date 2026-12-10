@@ -82,6 +82,15 @@ Cross-checks from the World Bank API (2024, last non-null year):
 The API exposes this comparison as `precision.growth_check`, so a future
 mismatch between the anchor and the flow counters is visible rather than hidden.
 
+**Retrieval note.** The UN WPP bulk download and Data Portal were not reachable
+from the build sandbox (Python egress is blocked there), so the 2026 flow counts
+were transcribed from WPP-derived tables and then checked against the World Bank
+rates above; the 2023–2025 UN totals match the World Bank API exactly. Where
+egress exists, `scripts/refresh_calibration.py` pulls the population members
+directly. The next WPP revision should be transcribed the same way — by hand,
+with the vintage changed — because there is no stable JSON endpoint for the
+birth/death/migration counts.
+
 ---
 
 ## 3. State allocation
