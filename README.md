@@ -284,8 +284,11 @@ Frontend (`frontend/.env.local`):
 
 - **Frontend → Vercel**: root directory `frontend`, set `BACKEND_URL` to the public API and
   `ADMIN_TOKEN` to the same secret as the backend.
-- **Backend → Render / Cloud Run**: `backend/Dockerfile` is production-ready; `render.yaml` wires a
-  Postgres instance, generated admin token and health check.
+- **Backend → Vercel (all-Vercel)**: root directory `backend`; Vercel's FastAPI preset serves
+  `api/index.py`. `VERCEL=1` switches the database to `/tmp` and disables APScheduler automatically.
+  No rewrites — see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §1b.
+- **Backend → Render / Cloud Run (durable)**: `backend/Dockerfile` is production-ready; `render.yaml`
+  wires a Postgres instance, generated admin token and health check.
 - **Database → Supabase**: paste the pooled Postgres DSN into `DATABASE_URL`; tables are created on
   boot and the seed is idempotent.
 
