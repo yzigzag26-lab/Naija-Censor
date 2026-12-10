@@ -19,7 +19,7 @@ export const revalidate = 0;
 export const metadata: Metadata = {
   title: "Nigeria live population · weighted ensemble estimate",
   description:
-    "Live estimated population of Nigeria, synchronized to UTC: births, deaths and migration today, a published confidence band, all 36 states + FCT, and AI-verified NPC/NIMC/NBS signals.",
+    "Live estimated population of Nigeria, synchronized to UTC: births, deaths and migration today, a published 95% interval, all 36 states + FCT, and AI-verified NPC/NIMC/NBS signals. Every input is dated and cited.",
 };
 
 export default async function HomePage() {
@@ -92,13 +92,15 @@ export default async function HomePage() {
 
                   <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
                     <div>
-                      <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Anchor</dt>
+                      <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Ensemble</dt>
                       <dd className="num mt-0.5 font-mono text-[12.5px] text-white/80">
                         {formatCompact(methodology.anchor_population)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Uncertainty</dt>
+                      <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">
+                        {Math.round(methodology.ci_level * 100)}% interval
+                      </dt>
                       <dd className="num mt-0.5 font-mono text-[12.5px] text-white/80">
                         ±{formatPercent(methodology.confidence_margin)}
                       </dd>
@@ -110,9 +112,9 @@ export default async function HomePage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Members</dt>
+                      <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Vintage</dt>
                       <dd className="num mt-0.5 font-mono text-[12.5px] text-white/80">
-                        {methodology.members.length} sources
+                        {live.data_vintage ?? "—"} · {methodology.members.length} sources
                       </dd>
                     </div>
                   </dl>
@@ -147,11 +149,12 @@ export default async function HomePage() {
                     <Layers className="h-4 w-4 text-naija-300" aria-hidden />
                   </span>
                   <div>
-                    <p className="text-[12px] font-medium text-white/80">Four models, one number</p>
+                    <p className="text-[12px] font-medium text-white/80">Four dated sources, one number</p>
                     <p className="mt-1 text-[10.5px] leading-relaxed text-white/40">
-                      GRID3 rooftop counts correct the 20-year census gap; UN WPP supplies the
-                      cohort curve; identity and birth registries anchor the floor; IOM captures
-                      displacement shocks.
+                      UN WPP 2024 and the World Bank series carry the cohort curve; GRID3/WorldPop
+                      v3.0 places people from satellite footprints; the official NPC/NBS projection
+                      keeps the census baseline visible. Weights come from each source&apos;s
+                      published uncertainty, not from a fixed political quota.
                     </p>
                   </div>
                 </div>
@@ -184,9 +187,9 @@ export default async function HomePage() {
                     Cite the number — and the uncertainty around it.
                   </h2>
                   <p className="mt-2 text-[12.5px] leading-relaxed text-white/50">
-                    Every response includes the server UTC, anchor timestamp and confidence margin
-                    so a figure can be reproduced and audited. The full JSON API is documented and
-                    open.
+                    Every response includes the server UTC, anchor timestamp, source vintage and
+                    95% interval, so a figure can be reproduced and audited. The full JSON API is
+                    documented and open.
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">

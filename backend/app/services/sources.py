@@ -7,6 +7,7 @@ depends on a third-party API being up.
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from datetime import datetime, timezone
@@ -16,10 +17,9 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import engine
+from .. import dataset, engine
 from ..config import settings
 from ..models import DataSourceSync, ModelParameters
-from ..seed_data import ENSEMBLE_SNAPSHOTS, VITAL_ANNUAL
 from . import model, news
 
 log = logging.getLogger("naija.sources")
@@ -43,8 +43,6 @@ def _client() -> httpx.Client:
 
 
 def _audit(db: Session, source: str, status: str, count: int, message: str, latency: float, payload: dict | None = None) -> None:
-    import json
-
     db.add(
         DataSourceSync(
             source_name=source,
@@ -81,7 +79,7 @@ def fetch_un_population() -> tuple[int | None, str]:
             raise ValueError(f"implausible UN value {value:,}")
         return value, f"UN Data Portal {year}: {value:,} (latency {time.perf_counter() - started:.2f}s)"
     except Exception as exc:
-        return None, f"UN Data Portal unreachable ({type(exc).__name__}) — bundled snapshot retained"
+        return None, f"UN Data Portal unreachable ({type(exc).__name__}) — dated dataset retained"
 
 
 def fetch_world_bank(indicator: str) -> tuple[float | None, str]:
@@ -100,7 +98,7 @@ def fetch_world_bank(indicator: str) -> tuple[float | None, str]:
         latest = rows[-1]
         return float(latest["value"]), f"{indicator} {latest.get('date')}: {latest['value']}"
     except Exception as exc:
-        return None, f"World Bank {indicator} unavailable ({type(exc).__name__}) — bundled snapshot retained"
+        return None, f"World Bank {indicator} unavailable ({type(exc).__name__}) — dated dataset retained"
 
 
 def fetch_hdx_grid3() -> tuple[int | None, str]:
@@ -120,15 +118,21 @@ def fetch_hdx_grid3() -> tuple[int | None, str]:
 
 
 def sync_datasets(db: Session, actor: str = "cron") -> dict:
-    """Refresh UN/World Bank/HDX, then recalibrate under guardrails."""
+    """Refresh UN/World Bank/HDX, then recalibrate under guardrails.
+
+    The committed dataset stays the baseline. Live values only replace the member
+    they belong to, are dated to today, and the ensemble is recomputed with the
+    same inverse-variance maths the offline build uses.
+    """
+    cal = dataset.calibration()
+    today = datetime.now(timezone.utc).date()
     notes: list[str] = []
     sources_ok = 0
-    member_values = {row["key"]: row["value"] for row in ENSEMBLE_SNAPSHOTS}
-    annual = {k: VITAL_ANNUAL[k] for k in ("births", "deaths", "net_migration")}
+    overrides: dict[str, tuple[int, object]] = {}
 
     un_value, un_msg = fetch_un_population()
     if un_value:
-        member_values["un_medium"] = un_value
+        overrides["un_wpp_2024"] = (un_value, today)
         sources_ok += 1
         notes.append(un_msg)
         _audit(db, "UN Data Portal", "ok", 1, un_msg, 0.0, {"population": un_value})
@@ -140,11 +144,12 @@ def sync_datasets(db: Session, actor: str = "cron") -> dict:
     if wb_pop:
         value = int(round(wb_pop))
         if PLAUSIBLE_POPULATION[0] <= value <= PLAUSIBLE_POPULATION[1]:
-            member_values["un_medium"] = value if not un_value else round((member_values["un_medium"] + value) / 2)
+            overrides["world_bank_pop"] = (value, today)
             sources_ok += 1
             notes.append(wb_msg)
             _audit(db, "World Bank Open Data", "ok", 1, wb_msg, 0.0, {"population": value})
         else:
+            notes.append(f"World Bank value {value:,} rejected as implausible")
             _audit(db, "World Bank Open Data", "error", 0, f"implausible value {value:,}", 0.0)
     else:
         notes.append(wb_msg)
@@ -157,27 +162,56 @@ def sync_datasets(db: Session, actor: str = "cron") -> dict:
     notes.append(grid_msg)
     _audit(db, "GRID3 / WorldPop (HDX)", "ok" if grid_ok else "fallback", 0, grid_msg, 0.0)
 
-    # Crude rates -> annual flows (only when the API gives plausible values).
+    # Build aligned members: dataset vintage unless a live override arrived.
+    aligned = []
+    for member in cal.members:
+        value, as_of = overrides.get(member.key, (member.value, member.as_of))
+        aligned.append(
+            engine.EnsembleMember(
+                key=member.key,
+                label=member.label,
+                value=int(round(engine.align_value(value, member.annual_growth, as_of, today))),
+                weight=0.0,
+                as_of=as_of.isoformat(),
+                source=member.source,
+                url=member.url,
+                method=member.method,
+                variance_note=member.variance_note,
+                tier=member.tier,
+                raw_value=int(value),
+                sd_relative=member.sd_relative,
+                annual_growth=member.annual_growth,
+                license=member.license,
+            )
+        )
+    anchor = engine.combine_ensemble(
+        aligned,
+        shared_floor=cal.shared_uncertainty_floor,
+        max_single_weight=cal.max_single_weight,
+        draws=int(cal.monte_carlo.get("draws", 20_000)),
+        seed=int(cal.monte_carlo.get("seed", 20261210)),
+        interval=float(cal.monte_carlo.get("interval", 0.95)),
+        census_floor=cal.census_gap_floor_margin,
+        max_margin=cal.max_margin,
+    )
+
+    births = float(cal.vital.births)
+    deaths = float(cal.vital.deaths)
+    net_migration = float(cal.vital.net_migration)
     cbr, cbr_msg = fetch_world_bank("SP.DYN.CBRT.IN")
     cdr, cdr_msg = fetch_world_bank("SP.DYN.CDRT.IN")
-    candidate_anchor_pre = engine.compute_anchor(
-        engine.build_members([{**row, "value": member_values[row["key"]]} for row in ENSEMBLE_SNAPSHOTS])
-    ).population
     if cbr and 20 <= cbr <= 60:
-        annual["births"] = candidate_anchor_pre * cbr / 1000
+        births = anchor.population * cbr / 1000
         notes.append(cbr_msg)
+    else:
+        notes.append("crude birth rate kept at the UN WPP 2026 flow")
     if cdr and 3 <= cdr <= 25:
-        annual["deaths"] = candidate_anchor_pre * cdr / 1000
+        deaths = anchor.population * cdr / 1000
         notes.append(cdr_msg)
-    if (cbr is None) or (cdr is None):
-        notes.append("vital rates kept at bundled NDHS/UN WPP values")
+    else:
+        notes.append("crude death rate kept at the UN WPP 2026 flow")
 
-    # Recompute the ensemble and vital velocity.
-    candidate_members = engine.build_members(
-        [{**row, "value": member_values[row["key"]]} for row in ENSEMBLE_SNAPSHOTS]
-    )
-    anchor = engine.compute_anchor(candidate_members)
-    speeds = engine.speed_vector(annual["births"], annual["deaths"], annual["net_migration"])
+    speeds = engine.speed_vector(births, deaths, net_migration)
 
     current = db.scalars(
         select(ModelParameters).where(ModelParameters.is_active.is_(True)).order_by(ModelParameters.id.desc())
@@ -195,10 +229,16 @@ def sync_datasets(db: Session, actor: str = "cron") -> dict:
             deaths_per_second=speeds["deaths_per_second"],
             net_migration_per_second=speeds["net_migration_per_second"],
             confidence_margin=anchor.confidence_margin,
+            ci_low=anchor.ci_low,
+            ci_high=anchor.ci_high,
+            ci_level=anchor.ci_level,
+            data_vintage=today.isoformat(),
+            weights={m.key: m.weight for m in anchor.members},
+            ensemble=json.loads(model.ensemble_json(anchor, cal)),
             notes=(
                 f"Automated sync · {sources_ok}/3 dataset APIs reachable · "
                 f"anchor {anchor.population:,} ±{anchor.confidence_margin:.2%}"
-                + ("" if sources_ok else " — bundled snapshots retained")
+                + ("" if sources_ok else " — dated dataset retained")
             ),
             actor=actor,
         )
@@ -268,9 +308,18 @@ def ensure_baseline_sync_rows(db: Session) -> None:
         return
     now = datetime.now(timezone.utc)
     for name, message in [
-        ("UN Data Portal", "bundled snapshot active — run sync for live values"),
-        ("World Bank Open Data", "bundled snapshot active — run sync for live values"),
-        ("GRID3 / WorldPop (HDX)", "bundled snapshot active — run sync for live values"),
+        (
+            "UN Data Portal",
+            "dated dataset active (vintage 2026-12-10) — run sync for live values",
+        ),
+        (
+            "World Bank Open Data",
+            "dated dataset active (vintage 2026-12-10) — run sync for live values",
+        ),
+        (
+            "GRID3 / WorldPop (HDX)",
+            "dated dataset active (GRID3 v3.0, 2025-08-29) — run sync for live metadata",
+        ),
         ("Google News RSS", "bundled sample signals active — run sync for live articles"),
     ]:
         db.add(

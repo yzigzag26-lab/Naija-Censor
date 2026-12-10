@@ -27,5 +27,17 @@ The importer rescales state totals to the national anchor by default so the
 state table always sums to the ticker. Pass `--no-scale` to keep raw totals.
 
 Then update the ensemble member itself so the anchor reflects the new source:
-edit `app/seed_data.py` (or add an admin calibration endpoint) and run
-`POST /api/v1/internal/recalibrate`.
+edit `app/data/calibration.json` (the dated dataset) and run
+`POST /api/v1/internal/recalibrate`, or re-run `scripts/refresh_calibration.py`
+which pulls the World Bank / UN members over HTTPS.
+
+## Two data directories
+
+| Path | Contents | Versioned |
+|---|---|---|
+| `backend/app/data/` | `calibration.json` + `states.json` — the reviewed dataset the engine builds from | **yes** |
+| `backend/data/` | runtime SQLite database and imported CSVs | no (git-ignored) |
+
+Every value in `app/data/*.json` carries a source URL, vintage, retrieval date
+and license. `docs/DATA_SOURCES.md` explains how they combine and where the
+precision ceiling comes from.

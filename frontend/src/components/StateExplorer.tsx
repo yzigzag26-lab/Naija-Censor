@@ -107,6 +107,8 @@ export function StateExplorer({
       "land_area_km2",
       "density_per_km2",
       "census_2006",
+      "npc_2022_projection",
+      "growth_source",
     ].join(",");
     const body = rows
       .map((state) =>
@@ -123,6 +125,8 @@ export function StateExplorer({
           state.land_area_km2 ?? "",
           state.density_per_km2 ?? "",
           state.census_2006_population ?? "",
+          state.projection_2022_population ?? "",
+          `"${state.growth_source ?? ""}"`,
         ].join(","),
       )
       .join("\n");
@@ -147,7 +151,7 @@ export function StateExplorer({
           </h2>
           <p className="mt-1 max-w-xl text-[11.5px] leading-relaxed text-white/40">
             Projected from the 2006 census with state-specific growth, then scaled so the column
-            sums to the national anchor. Sort, filter or export.
+            sums to the national ensemble. Sort, filter or export.
           </p>
         </div>
 
@@ -273,7 +277,7 @@ export function StateExplorer({
       </div>
 
       <p className="border-t border-line px-5 py-3 font-mono text-[10px] uppercase tracking-[0.12em] text-white/45">
-        Scaling: pro-rata to ensemble anchor · growth rates are model projections, not census counts
+        Base: NPC/NBS 2022 projections, advanced at state growth and scaled to the national ensemble · the 2006 census is shown for reference · TFR and median age are zone-level NDHS models
       </p>
     </section>
   );
@@ -376,6 +380,10 @@ function StateRowView({
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Fact label="2006 census" value={formatInt(state.census_2006_population)} />
               <Fact
+                label="NPC 2022 projection"
+                value={formatInt(state.projection_2022_population)}
+              />
+              <Fact
                 label="Land area"
                 value={state.land_area_km2 ? `${formatInt(state.land_area_km2)} km²` : "—"}
               />
@@ -398,7 +406,10 @@ function StateRowView({
                 JSON profile ↗
               </a>
             </div>
-            <p className="mt-3 text-[10.5px] leading-relaxed text-white/40">{state.source_tag}</p>
+            <p className="mt-3 text-[10.5px] leading-relaxed text-white/40">
+              {state.source_tag}
+              {state.growth_source ? ` · ${state.growth_source}` : ""}
+            </p>
           </td>
         </tr>
       )}

@@ -36,8 +36,13 @@ class LivePopulationResponse(BaseModel):
     anchor_timestamp: IsoDateTime
     anchor_population: int
     current_population: int = Field(description="Population at server_utc, rounded to an integer")
-    confidence_margin: float = Field(description="Fractional margin, e.g. 0.0172 for ±1.72%")
+    confidence_margin: float = Field(description="Half-width of the published interval, e.g. 0.02 for ±2%")
     confidence_band: dict[str, int]
+    ci_level: float = 0.95
+    data_vintage: str | None = None
+    dataset_generated_at: str | None = None
+    sources_count: int = 0
+    precision: dict = Field(default_factory=dict)
 
     net_per_second: float
     births_per_second: float
@@ -70,7 +75,9 @@ class StateOut(BaseModel):
     density_per_km2: float | None
     share_of_national: float
     census_2006_population: int | None
+    projection_2022_population: int | None = None
     source_tag: str | None
+    growth_source: str | None = None
     updated_at: IsoDateTimeOpt = None
 
 
@@ -126,6 +133,12 @@ class EnsembleMemberOut(BaseModel):
     url: str
     method: str
     variance_note: str
+    license: str = ""
+    tier: str = ""
+    raw_value: int | None = None
+    sd_relative: float = 0.0
+    annual_growth_pct: float = 0.0
+    sd: int = 0
 
 
 class MethodologyResponse(BaseModel):
@@ -136,6 +149,9 @@ class MethodologyResponse(BaseModel):
     members: list[EnsembleMemberOut]
     anchor_population: int
     anchor_timestamp: IsoDateTime
+    ci_low: int | None = None
+    ci_high: int | None = None
+    ci_level: float = 0.95
     weighted_sd: float
     confidence_margin: float
     confidence_method: str
@@ -146,6 +162,9 @@ class MethodologyResponse(BaseModel):
     ai_extraction_schema: dict
     sync_cadence: dict
     source_links: list[dict]
+    dataset: dict = Field(default_factory=dict)
+    reference_points: list[dict] = Field(default_factory=list)
+    precision_ceiling: str = ""
 
 
 class SourceStatusOut(BaseModel):
@@ -167,6 +186,26 @@ class SyncReport(BaseModel):
     sources: list[SourceStatusOut]
     news_ingested: int
     notes: list[str]
+
+
+class ReferencePointOut(BaseModel):
+    key: str
+    label: str
+    value: int
+    as_of: str
+    publisher: str
+    url: str
+    tier: str
+    note: str
+
+
+class ProvenanceResponse(BaseModel):
+    generated_at: str
+    members: list[EnsembleMemberOut]
+    reference_points: list[ReferencePointOut]
+    vital: dict
+    dataset: dict
+    caveats: list[str]
 
 
 class AdminApprovalRequest(BaseModel):

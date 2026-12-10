@@ -17,6 +17,7 @@ const ENDPOINTS = [
   { method: "GET", path: "/api/v1/population/zones", note: "Six geopolitical zone rollups" },
   { method: "GET", path: "/api/v1/news/verified", note: "Paginated, verified signals only" },
   { method: "GET", path: "/api/v1/methodology", note: "This page as JSON" },
+  { method: "GET", path: "/api/v1/data/provenance", note: "Every dated input, license and caveat" },
   { method: "GET", path: "/api/v1/sources/status", note: "Last ETL attempt per source" },
   { method: "POST", path: "/api/v1/internal/sync", note: "Protected cron/webhook trigger" },
 ];
@@ -62,14 +63,23 @@ export default async function MethodologyPage() {
       <p className="mt-4 max-w-2xl text-[13.5px] leading-relaxed text-white/55">
         Nigeria has not held a national census since 2006, when 140,431,790 people were counted. A
         single global projection cannot capture Eti-Osa&apos;s vertical growth, Kano&apos;s fertility
-        or Borno&apos;s displacement. This platform fuses four Nigeria-specific models into one
-        anchor and advances it with a measured vital velocity.
+        or Borno&apos;s displacement. This platform advances four dated sources to a common
+        reference date, combines them by inverse variance, and moves the result with UN WPP 2026
+        births, deaths and net migration. The uncertainty band is published, not hidden.
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <span className="chip">Anchor {formatInt(methodology.anchor_population)}</span>
+        <span className="chip">Ensemble {formatInt(methodology.anchor_population)}</span>
+        <span className="chip">
+          {Math.round(methodology.ci_level * 100)}% interval ±{formatPercent(methodology.confidence_margin)}
+        </span>
+        {methodology.ci_low && methodology.ci_high && (
+          <span className="chip num">
+            {formatCompact(methodology.ci_low)} – {formatCompact(methodology.ci_high)}
+          </span>
+        )}
+        <span className="chip">Vintage {methodology.dataset.calibration.generated_at.slice(0, 10)}</span>
         <span className="chip">Weights sum {formatPercent(totalWeight, 0)}</span>
-        <span className="chip">±{formatPercent(methodology.confidence_margin)} CI</span>
         <span className="chip">Calibrated {utcStamp(methodology.anchor_timestamp)}</span>
         {live && <span className="chip">Live: {formatInt(live.current_population)}</span>}
       </div>
@@ -99,9 +109,12 @@ export default async function MethodologyPage() {
           </div>
         </div>
         <p className="text-[11.5px] leading-relaxed text-white/40">
-          31,536,000 is the number of seconds in a 365-day year. The anchor is recomputed whenever a
-          calibration runs; the client never re-anchors, so all visitors converge on the same value
-          for a given instant.
+          31,536,000 is the number of seconds in a 365-day year. σᵢ is each source&apos;s published
+          or documented one-sigma uncertainty, plus a shared floor so correlated sources cannot pose
+          as independent measurements. Pᵢ(t) advances a source from its own vintage at its own
+          latest growth rate — a 2022 projection is not compared with a 2026 estimate as if they
+          were the same date. The client never re-anchors, so all visitors converge on the same
+          value for a given instant.
         </p>
       </section>
 
@@ -110,15 +123,17 @@ export default async function MethodologyPage() {
         <h2 id="weights" className="text-[17px] font-semibold tracking-tight">
           2 · Active ensemble members
         </h2>
-        <p className="mt-1 text-[11.5px] text-white/40">
-          Contribution = weight × member value. Anchor = Σ contributions = {formatCompact(anchor)}.
+        <p className="mt-1 max-w-3xl text-[11.5px] leading-relaxed text-white/40">
+          Contribution = weight × aligned value. Ensemble = Σ contributions = {formatCompact(anchor)}.
+          &ldquo;From&rdquo; is the number each publisher actually printed; the aligned value advances
+          it to today at that publisher&apos;s latest growth rate.
         </p>
 
         <div className="mt-4 overflow-x-auto rounded-xl border border-line">
           <table className="w-full min-w-[720px] border-collapse text-left">
             <thead>
               <tr className="border-b border-line bg-ink-900/60">
-                {["Member", "Weight", "Value", "Contribution", "As of", "Source"].map((head) => (
+                {["Member", "Weight", "Value (aligned)", "σ", "Contribution", "As of", "Source"].map((head) => (
                   <th
                     key={head}
                     scope="col"
@@ -132,21 +147,34 @@ export default async function MethodologyPage() {
             <tbody>
               {methodology.members.map((member) => (
                 <tr key={member.key} className="border-b border-line/60 align-top">
-                  <td className="px-3 py-3">
-                    <p className="text-[12px] font-medium text-white/80">{member.label}</p>
-                    <p className="mt-0.5 text-[10.5px] leading-relaxed text-white/45">{member.method}</p>
+                  <td className="px-3 py-2.5">
+                    <div className="text-[11.5px] text-white/75">{member.label}</div>
+                    <div className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-white/35">
+                      {(member.tier ?? "").replace(/_/g, " ")} · {member.license ?? ""}
+                    </div>
                   </td>
-                  <td className="num px-3 py-3 font-mono text-[11.5px] text-naija-200">
-                    {formatPercent(member.weight, 0)}
+                  <td className="num px-3 py-2.5 font-mono text-[11px] text-white/65">
+                    {formatPercent(member.weight, 1)}
                   </td>
-                  <td className="num px-3 py-3 font-mono text-[11.5px] text-white/65">
-                    {formatCompact(member.value)}
+                  <td className="num px-3 py-2.5 font-mono text-[11px] text-white/75">
+                    {formatInt(member.value)}
+                    {member.raw_value && member.raw_value !== member.value ? (
+                      <span className="block text-[9.5px] text-white/35">
+                        from {formatInt(member.raw_value)} · +
+                        {(member.annual_growth_pct ?? 0).toFixed(2)}%/yr
+                      </span>
+                    ) : null}
                   </td>
-                  <td className="num px-3 py-3 font-mono text-[11.5px] text-white/45">
+                  <td className="num px-3 py-2.5 font-mono text-[11px] text-white/50">
+                    ±{formatCompact(member.sd)}
+                  </td>
+                  <td className="num px-3 py-2.5 font-mono text-[11px] text-white/65">
                     {formatCompact(member.contribution)}
                   </td>
-                  <td className="px-3 py-3 font-mono text-[10.5px] text-white/40">{member.as_of}</td>
-                  <td className="px-3 py-3">
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[10.5px] text-white/45">
+                    {member.as_of}
+                  </td>
+                  <td className="px-3 py-2.5">
                     <a
                       href={member.url}
                       target="_blank"
@@ -162,10 +190,11 @@ export default async function MethodologyPage() {
             </tbody>
             <tfoot>
               <tr className="bg-ink-900/40">
-                <td className="px-3 py-2.5 text-[11px] font-medium text-white/60">Weighted anchor</td>
+                <td className="px-3 py-2.5 text-[11px] font-medium text-white/60">Ensemble mean</td>
                 <td className="num px-3 py-2.5 font-mono text-[11px] text-naija-200">
-                  {formatPercent(totalWeight, 0)}
+                  {formatPercent(totalWeight, 1)}
                 </td>
+                <td />
                 <td />
                 <td className="num px-3 py-2.5 font-mono text-[11px] text-white/80">
                   {formatCompact(anchor)}
@@ -213,7 +242,34 @@ export default async function MethodologyPage() {
                 </p>
               </div>
             )}
+            {live?.precision.weighted_sd && (
+              <div>
+                <p className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Ensemble σ</p>
+                <p className="num mt-1 font-mono text-[15px] text-white/80">
+                  ±{formatCompact(live.precision.weighted_sd)}
+                </p>
+              </div>
+            )}
+            {live && (
+              <div>
+                <p className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Vital-rate check</p>
+                <p className="num mt-1 font-mono text-[15px] text-white/80">
+                  {live.precision.growth_check.delta_vs_anchor_percent.toFixed(2)}%/yr
+                </p>
+              </div>
+            )}
           </div>
+          <p className="mt-4 border-t border-line pt-3 text-[11.5px] leading-relaxed text-white/45">
+            {methodology.precision_ceiling}
+          </p>
+          {live && (
+            <p className="mt-2 text-[10.5px] leading-relaxed text-white/35">
+              Method: {live.precision.method}
+              {live.precision.draws ? ` · ${live.precision.draws.toLocaleString()} draws` : ""}
+              {live.precision.applied_floor ? " · census-gap floor applied" : ""}.{" "}
+              {live.precision.caveat}
+            </p>
+          )}
         </div>
       </section>
 
@@ -243,7 +299,25 @@ export default async function MethodologyPage() {
               </dd>
             </div>
           </dl>
-          <p className="mt-4 border-t border-line pt-3 text-[11.5px] leading-relaxed text-white/45">
+          <dl className="mt-4 grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
+            <div>
+              <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Flow vintage</dt>
+              <dd className="num mt-1 font-mono text-[11.5px] text-white/60">
+                {methodology.vital_assumptions.year} · as of {methodology.vital_assumptions.as_of}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/40">Annual net growth</dt>
+              <dd className="num mt-1 font-mono text-[11.5px] text-naija-200">
+                {formatCompact(
+                  methodology.vital_assumptions.births -
+                    methodology.vital_assumptions.deaths +
+                    methodology.vital_assumptions.net_migration,
+                )}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-[11.5px] leading-relaxed text-white/45">
             {methodology.vital_assumptions.notes}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -412,10 +486,68 @@ export default async function MethodologyPage() {
         </div>
       </section>
 
+      {/* Reference points */}
+      <section className="mt-10" aria-labelledby="reference">
+        <h2 id="reference" className="text-[17px] font-semibold tracking-tight">
+          11 · Dated reference points
+        </h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-white/45">
+          The fixed points the model is checked against — including the administrative counts it
+          deliberately does <em>not</em> treat as a population total.
+        </p>
+        <div className="mt-3 overflow-x-auto rounded-xl border border-line">
+          <table className="w-full min-w-[680px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-line bg-ink-900/60">
+                {["Reference", "Value", "As of", "Publisher", "Why it matters"].map((head) => (
+                  <th
+                    key={head}
+                    scope="col"
+                    className="px-3 py-2.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-white/45"
+                  >
+                    {head}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {methodology.reference_points.map((point) => (
+                <tr key={point.key} className="border-b border-line/60 align-top">
+                  <td className="px-3 py-2.5">
+                    <a
+                      href={point.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11.5px] text-white/70 hover:text-naija-200"
+                    >
+                      {point.label}
+                      <ArrowUpRight className="h-2.5 w-2.5" aria-hidden />
+                    </a>
+                    <span className="ml-2 font-mono text-[9px] uppercase tracking-[0.1em] text-white/30">
+                      {point.tier.replace(/_/g, " ")}
+                    </span>
+                  </td>
+                  <td className="num px-3 py-2.5 font-mono text-[11px] text-white/75">
+                    {formatInt(point.value)}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[10.5px] text-white/45">
+                    {point.as_of}
+                  </td>
+                  <td className="px-3 py-2.5 text-[10.5px] text-white/45">{point.publisher}</td>
+                  <td className="max-w-[280px] px-3 py-2.5 text-[10.5px] leading-relaxed text-white/40">
+                    {point.note}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {/* Sources */}
       <section className="mt-10" aria-labelledby="sources">
         <h2 id="sources" className="text-[17px] font-semibold tracking-tight">
-          11 · Source datasets
+          12 · Source datasets
         </h2>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {methodology.source_links.map((source) => (
@@ -426,7 +558,12 @@ export default async function MethodologyPage() {
               rel="noreferrer"
               className="group flex items-center justify-between gap-3 rounded-xl border border-line bg-white/[0.015] px-3.5 py-2.5 transition hover:border-naija-400/35 hover:bg-naija-500/[0.06]"
             >
-              <span className="text-[11.5px] text-white/60 group-hover:text-white/85">{source.label}</span>
+              <span className="min-w-0 text-[11.5px] text-white/60 group-hover:text-white/85">
+                {source.label}
+                {source.as_of && (
+                  <span className="ml-2 font-mono text-[9.5px] text-white/30">{source.as_of}</span>
+                )}
+              </span>
               <ArrowUpRight className="h-3 w-3 shrink-0 text-white/45 group-hover:text-naija-300" aria-hidden />
             </a>
           ))}
@@ -436,8 +573,8 @@ export default async function MethodologyPage() {
       <div className="mt-12 rounded-xl border border-line bg-ink-900/40 p-5">
         <p className="text-[11.5px] leading-relaxed text-white/40">
           <strong className="text-white/65">Cite responsibly.</strong> These are model estimates with
-          a published uncertainty band, not enumeration results. When quoting, include the anchor
-          timestamp and the ± margin from{" "}
+          a published 95% interval, not enumeration results. When quoting, include the anchor
+          timestamp, source vintage and interval from{" "}
           <a href="/engine/population/live" className="text-naija-300 hover:text-naija-200">
             /api/v1/population/live
           </a>

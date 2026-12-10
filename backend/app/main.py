@@ -77,6 +77,7 @@ def index() -> JSONResponse:
                 "zones": f"{API}/population/zones",
                 "news": f"{API}/news/verified",
                 "methodology": f"{API}/methodology",
+                "provenance": f"{API}/data/provenance",
                 "health": f"{API}/health",
             },
         }

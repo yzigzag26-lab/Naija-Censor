@@ -24,12 +24,18 @@ export function SiteFooter() {
             figure is a model output with a published uncertainty band — not a census count.
           </p>
           <p className="mt-4 font-mono text-[10.5px] uppercase tracking-[0.16em] text-white/40">
-            Ensemble v1.0 · UTC-anchored · open methodology
+            Ensemble v2.0 · dated sources · UTC-anchored
           </p>
         </div>
 
         <div>
           <p className="label">Source datasets</p>
+          <p className="mt-1 text-[11px] text-white/40">
+            Vintage 2026-12-10 ·{" "}
+            <Link href="/methodology#reference" className="text-naija-300/80 hover:text-naija-200">
+              full provenance ↗
+            </Link>
+          </p>
           <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5">
             {SOURCES.map((source) => (
               <li key={source.href}>

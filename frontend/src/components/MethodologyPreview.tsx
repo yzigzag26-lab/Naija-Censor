@@ -14,19 +14,19 @@ export function MethodologyPreview({ methodology }: { methodology: Methodology }
             No black box. Here is the arithmetic.
           </h2>
           <p className="mt-2 max-w-xl text-[12.5px] leading-relaxed text-white/50">
-            A weighted ensemble of four independent Nigeria-specific models, advanced by a
-            second-by-second velocity derived from NDHS fertility and mortality. Every input is
-            dated, cited and re-computable.
+            Four dated sources — UN WPP 2024, the World Bank series, the GRID3/WorldPop v3.0
+            bottom-up model and the official NPC/NBS projection — are advanced to today, combined
+            by inverse variance, and moved by UN WPP 2026 births, deaths and migration. Every input
+            is dated, cited and re-computable.
           </p>
 
           <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-ink-950/70 p-4">
             <pre className="font-mono text-[11.5px] leading-relaxed text-naija-200">
-              <code>{`P_anchor = 0.40·P_grid3 + 0.30·P_un
-          + 0.20·P_admin + 0.10·P_migration
+              <code>{`P_ref  = Σ wᵢ·Pᵢ(t_ref)          wᵢ ∝ 1/σᵢ²
+Pᵢ(t)  = Pᵢ(as_of)·(1 + gᵢ)^years
 
-V_net    = (births − deaths + net_migration) / 31,536,000
-
-P_live(t) = P_anchor + (t_now − T_anchor) × V_net`}</code>
+V_net     = (births − deaths + net_migration) / 31,536,000
+P_live(t) = P_ref + (t − T_ref) × V_net`}</code>
             </pre>
           </div>
 
@@ -42,6 +42,7 @@ P_live(t) = P_anchor + (t_now − T_anchor) × V_net`}</code>
               <ShieldCheck className="h-3.5 w-3.5 text-naija-400" aria-hidden />
               Anchor drift capped at 5% without approval
             </span>
+            <span className="chip">no census since 2006</span>
           </div>
         </div>
 
@@ -75,8 +76,12 @@ P_live(t) = P_anchor + (t_now − T_anchor) × V_net`}</code>
             ))}
           </ul>
           <p className="mt-4 border-t border-line pt-3 text-[10.5px] leading-relaxed text-white/45">
-            Confidence ±{formatPercent(methodology.confidence_margin)} from the weighted spread
-            (SD {formatCompact(methodology.weighted_sd)}).
+            {Math.round(methodology.ci_level * 100)}% interval ±
+            {formatPercent(methodology.confidence_margin)} around {formatCompact(methodology.anchor_population)}
+            {methodology.ci_low && methodology.ci_high
+              ? ` (${formatCompact(methodology.ci_low)} – ${formatCompact(methodology.ci_high)})`
+              : ""}
+            . Wider than sampling error alone: it carries the census gap.
           </p>
         </div>
       </div>

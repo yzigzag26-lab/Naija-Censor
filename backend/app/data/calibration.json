@@ -1,0 +1,149 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-10T00:00:00Z",
+  "notes": "Every member is a published population estimate or projection with its own vintage. Values are advanced to the anchor date with the member's own latest annual growth rate; the ensemble is combined by inverse variance and summarised with a Monte Carlo 95% interval, floored at the census-gap uncertainty.",
+  "shared_uncertainty_floor": 0.012,
+  "census_gap_floor_margin": 0.02,
+  "max_margin": 0.04,
+  "max_single_weight": 0.45,
+  "monte_carlo": {
+    "draws": 20000,
+    "seed": 20261210,
+    "interval": 0.95
+  },
+  "members": [
+    {
+      "key": "un_wpp_2024",
+      "label": "UN WPP 2024 (medium variant)",
+      "value": 242431832,
+      "as_of": "2026-07-01",
+      "annual_growth": 0.02064622,
+      "sd_relative": 0.03,
+      "tier": "projection",
+      "source": "United Nations DESA, Population Division \u2014 World Population Prospects 2024, medium variant, Nigeria",
+      "url": "https://population.un.org/wpp/",
+      "license": "CC BY 3.0 IGO",
+      "method": "Cohort-component projection (age-sex structure, fertility, mortality, migration) from the 2006 census base.",
+      "variance_note": "Projection uncertainty; \u00b13% reflects one-sigma spread of WPP variants rather than measurement error."
+    },
+    {
+      "key": "world_bank_pop",
+      "label": "World Bank SP.POP.TOTL",
+      "value": 237527782,
+      "as_of": "2025-07-01",
+      "annual_growth": 0.02083684,
+      "sd_relative": 0.02,
+      "tier": "projection",
+      "source": "World Bank Open Data, indicator SP.POP.TOTL (NGA), last updated 2026-11-11",
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NG",
+      "license": "CC BY 4.0",
+      "method": "World Bank mid-year population series (harmonised with UN WPP demographic estimates).",
+      "variance_note": "Highly correlated with UN WPP; treated as a corroborating series, not an independent census."
+    },
+    {
+      "key": "grid3_worldpop",
+      "label": "GRID3 / WorldPop bottom-up v3.0",
+      "value": 237345980,
+      "as_of": "2025-07-01",
+      "annual_growth": 0.02064622,
+      "sd_relative": 0.0108,
+      "tier": "bottom_up",
+      "source": "WorldPop & NPC, Modelled gridded population estimates for Nigeria 2025 (v3.0), 29 Aug 2025 \u2014 95% CI 233,596,990\u2013243,655,702",
+      "url": "https://data.worldpop.org/repo/wopr/NGA/population/v3.0/NGA_population_v3_0_README.pdf",
+      "license": "CC BY 4.0",
+      "method": "Bayesian hierarchical model over 2024 building footprints and 2022-23 NMEP household listings, aggregated from 100 m cells to national.",
+      "variance_note": "Very precise about *where* people live; national total is rescaled to the UN WPP 2025 projection, so its interval understates shared baseline uncertainty."
+    },
+    {
+      "key": "npc_2022",
+      "label": "NPC / NBS 2022 projection",
+      "value": 216783400,
+      "as_of": "2022-03-21",
+      "annual_growth": 0.025,
+      "sd_relative": 0.06,
+      "tier": "official_projection",
+      "source": "National Population Commission projection published by the National Bureau of Statistics (2022), advanced with NPC's 2.5%/yr assumption",
+      "url": "https://www.citypopulation.de/en/nigeria/cities/",
+      "license": "Government of Nigeria publication (NPC/NBS)",
+      "method": "NPC cohort-component projection from the 2006 census, advanced to the anchor date at 2.5% per year.",
+      "variance_note": "Official but inherits a disputed 2006 base; state governments (e.g. Lagos) publish materially higher figures, hence the wide prior."
+    }
+  ],
+  "vital": {
+    "year": 2026,
+    "as_of": "2026-07-01",
+    "births": 7711752,
+    "deaths": 2780783,
+    "net_migration": -2810,
+    "source": "UN WPP 2024, medium variant \u2014 Nigeria, calendar year 2026",
+    "url": "https://population.un.org/wpp/",
+    "license": "CC BY 3.0 IGO",
+    "cross_checks": [
+      {
+        "label": "World Bank crude birth rate 2024",
+        "value": 32.493,
+        "unit": "per 1,000",
+        "url": "https://data.worldbank.org/indicator/SP.DYN.CBRT.IN?locations=NG"
+      },
+      {
+        "label": "World Bank crude death rate 2024",
+        "value": 11.641,
+        "unit": "per 1,000",
+        "url": "https://data.worldbank.org/indicator/SP.DYN.CDRT.IN?locations=NG"
+      }
+    ],
+    "notes": "Births, deaths and net migration are UN WPP 2024 medium-variant counts for 2026. The implied annual growth (4.93M, 2.03%) is checked against the ensemble anchor growth at runtime."
+  },
+  "reference_points": [
+    {
+      "key": "census_2006",
+      "label": "2006 Population & Housing Census",
+      "value": 140431790,
+      "as_of": "2006-03-21",
+      "publisher": "National Population Commission",
+      "url": "https://www.citypopulation.de/en/nigeria/cities/",
+      "tier": "enumeration",
+      "note": "Last complete enumeration; total is officially 140,431,790."
+    },
+    {
+      "key": "npc_2022",
+      "label": "NPC 2022 national projection",
+      "value": 216783400,
+      "as_of": "2022-03-21",
+      "publisher": "NPC / NBS",
+      "url": "https://www.citypopulation.de/en/nigeria/cities/",
+      "tier": "official_projection",
+      "note": "Consistent with the 37 state projections in states.json."
+    },
+    {
+      "key": "wb_2025",
+      "label": "World Bank 2025 population",
+      "value": 237527782,
+      "as_of": "2025-07-01",
+      "publisher": "World Bank Open Data",
+      "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NG",
+      "tier": "projection",
+      "note": "API last updated 2026-11-11."
+    },
+    {
+      "key": "grid3_2025",
+      "label": "GRID3/WorldPop v3.0 bottom-up 2025",
+      "value": 237345980,
+      "as_of": "2025-07-01",
+      "publisher": "WorldPop / NPC",
+      "url": "https://data.worldpop.org/repo/wopr/NGA/population/v3.0/NGA_population_v3_0_README.pdf",
+      "tier": "bottom_up",
+      "note": "95% CI 233,596,990\u2013243,655,702."
+    },
+    {
+      "key": "nin_enrolments_2026",
+      "label": "NIN enrolments",
+      "value": 142000000,
+      "as_of": "2026-09-16",
+      "publisher": "NIMC",
+      "url": "https://businessday.ng/news/article/nimc-enrolments-hit-142m-as-nigeria-expands-digital-identity-infrastructure/",
+      "tier": "administrative",
+      "note": "Enrolments, not unique issued NINs; NIMC officials separately cite ~100M issued. Used as a coverage cross-check, never as a population total."
+    }
+  ]
+}

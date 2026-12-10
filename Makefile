@@ -1,4 +1,4 @@
-.PHONY: help setup backend frontend test test-backend test-frontend build seed sync clean
+.PHONY: help setup backend frontend test test-backend test-frontend build seed sync refresh clean
 
 PY := backend/.venv/bin/python
 PIP := backend/.venv/bin/pip
@@ -13,6 +13,7 @@ help:
 	@echo "  make build      production build of the frontend"
 	@echo "  make seed       bootstrap the database (idempotent)"
 	@echo "  make sync       trigger the ingestion pipeline via the API"
+	@echo "  make refresh    re-pull UN/World Bank members into the calibration dataset"
 	@echo "  make clean      remove caches and the local SQLite database"
 
 setup:
@@ -43,6 +44,9 @@ seed:
 
 sync:
 	curl -s -X POST http://127.0.0.1:8000/api/v1/internal/sync | head -c 1200; echo
+
+refresh:
+	cd backend && .venv/bin/python scripts/refresh_calibration.py
 
 clean:
 	rm -rf frontend/.next backend/.pytest_cache

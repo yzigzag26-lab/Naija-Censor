@@ -19,12 +19,19 @@ def test_live_payload_contract(client):
     body = response.json()
 
     assert datetime.fromisoformat(body["server_utc"].replace("Z", "+00:00"))
-    assert body["current_population"] > 200_000_000
-    assert 0 < body["confidence_margin"] <= 0.03
+    assert body["current_population"] > 240_000_000
+    assert 0.015 <= body["confidence_margin"] <= 0.04
     assert body["confidence_band"]["low"] < body["current_population"] < body["confidence_band"]["high"]
+    assert body["ci_level"] == 0.95
     assert body["net_per_second"] > 0
     assert body["today"]["births"] > body["today"]["deaths"]
     assert body["next_milestone"]["remaining"] >= 0
+    # Provenance travels with the live number.
+    assert body["sources_count"] >= 4
+    assert body["data_vintage"]
+    assert body["precision"]["caveat"]
+    assert body["precision"]["growth_check"]["vital_growth_per_year"] > 0
+    assert abs(sum(body["precision"]["weights"].values()) - 1) < 1e-6
 
 
 def test_states_sum_to_anchor_and_support_filters(client):
@@ -36,6 +43,9 @@ def test_states_sum_to_anchor_and_support_filters(client):
     assert body["count"] == 37
     assert sum(s["population_estimate"] for s in states) == body["national_population"]
     assert all(s["density_per_km2"] for s in states)
+    assert all(s["projection_2022_population"] for s in states)
+    assert all(s["census_2006_population"] for s in states)
+    assert sum(s["census_2006_population"] for s in states) == 140_431_790
 
     sw = client.get("/api/v1/population/states", params={"zone": "South West"}).json()
     assert sw["count"] == 6
@@ -76,6 +86,24 @@ def test_methodology_exposes_weights_and_guardrails(client):
     assert len(body["members"]) == 4
     assert body["guardrails"]
     assert body["ai_extraction_schema"]["credibility_score"]
+    assert body["ci_low"] < body["anchor_population"] < body["ci_high"]
+    assert body["ci_level"] == 0.95
+    assert body["dataset"]["calibration"]["members"] == 4
+    assert len(body["reference_points"]) >= 5
+    assert body["precision_ceiling"]
+    assert all(link["url"].startswith("https://") for link in body["source_links"])
+    assert any("2006" in guard for guard in body["guardrails"]) is False  # caveats live elsewhere
+
+
+def test_provenance_endpoint_lists_every_input_with_dates(client):
+    body = client.get("/api/v1/data/provenance").json()
+    assert len(body["members"]) == 4
+    assert all(member["url"].startswith("https://") for member in body["members"])
+    assert all(member["as_of"] for member in body["members"])
+    assert all(member["license"] for member in body["members"])
+    assert body["vital"]["year"] == 2026
+    assert any(point["key"] == "census_2006" for point in body["reference_points"])
+    assert len(body["caveats"]) >= 5
 
 
 def test_sync_falls_back_gracefully_without_network(client, monkeypatch):
