@@ -1,4 +1,4 @@
-.PHONY: help setup backend frontend test build seed sync clean
+.PHONY: help setup backend frontend test test-backend test-frontend build seed sync clean
 
 PY := backend/.venv/bin/python
 PIP := backend/.venv/bin/pip
@@ -9,7 +9,7 @@ help:
 	@echo "  make setup      install backend (venv) + frontend (npm) dependencies"
 	@echo "  make backend    run FastAPI on :8000"
 	@echo "  make frontend   run Next.js on :3000"
-	@echo "  make test       run the backend test suite"
+	@echo "  make test       run backend tests + the frontend hydration check"
 	@echo "  make build      production build of the frontend"
 	@echo "  make seed       bootstrap the database (idempotent)"
 	@echo "  make sync       trigger the ingestion pipeline via the API"
@@ -27,8 +27,13 @@ backend:
 frontend:
 	cd frontend && BACKEND_URL=http://127.0.0.1:8000 npx next dev -H 0.0.0.0 -p 3000
 
-test:
+test: test-backend test-frontend
+
+test-backend:
 	cd backend && .venv/bin/python -m pytest -q
+
+test-frontend:
+	cd frontend && npm run test:hydration
 
 build:
 	cd frontend && npm run build

@@ -60,7 +60,7 @@ Or use the shortcuts:
 make setup      # install everything
 make backend    # FastAPI on :8000
 make frontend   # Next.js on :3000
-make test       # 23 backend tests
+make test       # 28 backend tests + hydration check
 make build      # production frontend build
 ```
 
@@ -163,13 +163,29 @@ extended with BeautifulSoup selectors; failures degrade to cached snapshots by d
 ## Testing
 
 ```bash
-cd backend && .venv/bin/python -m pytest -q     # 23 passed
+cd backend  && .venv/bin/python -m pytest -q    # 28 passed
 cd frontend && npx tsc --noEmit                 # strict type check
+cd frontend && npm run test:hydration           # SSR vs client render parity
 cd frontend && npm run build                    # production build
 ```
 
 Coverage includes ensemble weighting and CI clamping, velocity/flow maths, exact state allocation,
-zone rollups, sort/filter behaviour, the verification gate, admin auth, and graceful sync failure.
+zone rollups, sort/filter behaviour, the verification gate, admin auth, graceful sync failure, and
+**ISO-8601 millisecond serialization** (a microsecond timestamp makes Safari produce `Invalid Date`,
+which surfaced as React's "Text content does not match server-rendered HTML").
+
+The hydration check renders the four client components with `react-dom/server`, hydrates them in
+jsdom with the same payload, and fails on any text mismatch — it reproduces the original bug when a
+microsecond timestamp is reintroduced.
+
+### Hydration safety
+
+- API timestamps are serialized with exactly **3 fractional digits** (`…T14:22:10.507Z`).
+- `LiveTicker` and `VitalStatsGrid` render the server's own numbers for the hydration pass and only
+  start their UTC clocks after mount.
+- Number formatting avoids `Intl.NumberFormat` (ICU differences between Node and browsers).
+- `<html translate="no" suppressHydrationWarning>` neutralises machine translation and
+  extension-injected text nodes.
 
 ---
 
@@ -213,13 +229,14 @@ Frontend (`frontend/.env.local`):
 │   │   ├── routers/           # population, news, internal
 │   │   └── services/          # model state, sources, AI news pipeline
 │   ├── scripts/import_grid3.py
-│   ├── tests/                 # 23 tests
+│   ├── tests/                 # 28 tests
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── frontend/
 │   └── src/
 │       ├── app/               # layout, page, methodology, error/loading, robots, sitemap
 │       ├── components/        # ticker, vitals, state explorer, signals, dial, sources
+│       ├── scripts/           # hydration regression check
 │       └── lib/               # typed API client + formatters
 ├── docs/DEPLOYMENT.md
 ├── render.yaml

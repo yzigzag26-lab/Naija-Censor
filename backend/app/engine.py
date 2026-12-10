@@ -14,6 +14,8 @@ import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
+from .timeutil import iso_ms
+
 SECONDS_PER_YEAR = 31_536_000.0
 
 
@@ -143,10 +145,13 @@ def day_and_year_stats(now: datetime, rates: dict[str, float]) -> dict:
     return {
         "today": {**today, "seconds_elapsed": int((now - midnight).total_seconds())},
         "year_to_date": {**year, "seconds_elapsed": int((now - year_start).total_seconds())},
-        "day_bounds_utc": {"start": midnight.isoformat(), "end": (midnight + timedelta(days=1)).isoformat()},
+        "day_bounds_utc": {
+            "start": iso_ms(midnight),
+            "end": iso_ms(midnight + timedelta(days=1)),
+        },
         "year_bounds_utc": {
-            "start": year_start.isoformat(),
-            "end": year_start.replace(year=year_start.year + 1).isoformat(),
+            "start": iso_ms(year_start),
+            "end": iso_ms(year_start.replace(year=year_start.year + 1)),
         },
     }
 
@@ -157,7 +162,7 @@ def next_milestone(population: float, net_per_second: float, step: int = 1_000_0
     eta = remaining / net_per_second if net_per_second > 0 else None
     eta_at = None
     if eta is not None:
-        eta_at = (datetime.now(timezone.utc) + timedelta(seconds=eta)).isoformat()
+        eta_at = iso_ms(datetime.now(timezone.utc) + timedelta(seconds=eta))
     return {
         "target": target,
         "remaining": int(round(remaining)),

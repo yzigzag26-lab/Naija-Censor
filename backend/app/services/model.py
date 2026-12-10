@@ -196,7 +196,11 @@ def states_query(db: Session, zone: str | None = None, sort: str | None = None) 
                 "share_of_national": round(r.population_estimate / national, 6),
                 "census_2006_population": r.census_2006_population,
                 "source_tag": r.source_tag,
-                "updated_at": engine.ensure_utc(r.updated_at) if r.updated_at else None,
+                "updated_at": (
+                    engine.ensure_utc(r.updated_at).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+                    if r.updated_at
+                    else None
+                ),
             }
         )
 
@@ -258,7 +262,7 @@ def methodology_payload(db: Session) -> dict:
         "weights": {m.key: m.weight for m in anchor.members},
         "members": [m.as_dict() for m in anchor.members],
         "anchor_population": params.anchor_population,
-        "anchor_timestamp": engine.ensure_utc(params.anchor_timestamp),
+        "anchor_timestamp": params.anchor_timestamp,
         "weighted_sd": round(anchor.weighted_sd),
         "confidence_margin": params.confidence_margin,
         "confidence_method": (

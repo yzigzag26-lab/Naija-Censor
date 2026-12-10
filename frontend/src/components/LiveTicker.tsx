@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Gauge, Radio } from "lucide-react";
 import type { LiveData } from "@/lib/types";
-import { formatInt, formatPercent, formatRate, utcStamp } from "@/lib/format";
+import { formatInt, formatPercent, formatRate, parseUtc, utcStamp } from "@/lib/format";
 
 /**
  * FR-01: a 100 ms client-side ticker driven by the server's UTC anchor and a
@@ -17,11 +17,18 @@ export function LiveTicker({ live }: { live: LiveData }) {
 
   useEffect(() => {
     arrivedAt.current = live.current_population;
-    const offsetMs = new Date(live.server_utc).getTime() - Date.now();
-    const anchorMs = new Date(live.anchor_timestamp).getTime();
+    const serverNow = parseUtc(live.server_utc);
+    const anchorMs = parseUtc(live.anchor_timestamp);
+    // Defensive: if a timestamp is unparseable, keep the deterministic server
+    // snapshot instead of rendering NaN-tinted text after hydration.
+    if (!Number.isFinite(serverNow) || !Number.isFinite(anchorMs) || !Number.isFinite(live.net_per_second)) {
+      return;
+    }
+    const offsetMs = serverNow - Date.now();
     const reduceMotion =
       typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const interval = reduceMotion ? 1000 : 100;
 
     const tick = () => {
@@ -65,7 +72,10 @@ export function LiveTicker({ live }: { live: LiveData }) {
           className="pointer-events-none absolute -inset-x-6 -top-10 h-40 bg-[radial-gradient(60%_100%_at_30%_0%,rgba(0,168,107,0.22),transparent_70%)]"
           aria-hidden
         />
-        <p className="ticker-number relative mt-1 font-mono text-[clamp(2.45rem,7.3vw,5.9rem)] whitespace-nowrap font-semibold leading-[0.92] text-white glow-underline">
+        <p
+          suppressHydrationWarning
+          className="ticker-number relative mt-1 font-mono text-[clamp(2.45rem,7.3vw,5.9rem)] whitespace-nowrap font-semibold leading-[0.92] text-white glow-underline"
+        >
           <span className="sr-only">
             Current estimated population {formatInt(population)}. Margin plus or minus{" "}
             {formatPercent(live.confidence_margin)}.
@@ -92,7 +102,9 @@ export function LiveTicker({ live }: { live: LiveData }) {
         <div className="h-9 w-px bg-line" aria-hidden />
         <div>
           <p className="label">Since you arrived</p>
-          <p className="num mt-1 font-mono text-[13px] text-white/70">+{formatInt(sinceArrival)}</p>
+          <p suppressHydrationWarning className="num mt-1 font-mono text-[13px] text-white/70">
+            +{formatInt(sinceArrival)}
+          </p>
         </div>
       </div>
 

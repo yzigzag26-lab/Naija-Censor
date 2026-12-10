@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PlainSerializer
+
+from .timeutil import iso_ms
+
+
+IsoDateTime = Annotated[datetime, PlainSerializer(iso_ms, return_type=str)]
+IsoDateTimeOpt = Annotated[datetime | None, PlainSerializer(iso_ms, return_type=str | None)]
 
 
 class VitalFlows(BaseModel):
@@ -26,8 +32,8 @@ class Milestone(BaseModel):
 
 
 class LivePopulationResponse(BaseModel):
-    server_utc: datetime
-    anchor_timestamp: datetime
+    server_utc: IsoDateTime
+    anchor_timestamp: IsoDateTime
     anchor_population: int
     current_population: int = Field(description="Population at server_utc, rounded to an integer")
     confidence_margin: float = Field(description="Fractional margin, e.g. 0.0172 for ±1.72%")
@@ -65,11 +71,11 @@ class StateOut(BaseModel):
     share_of_national: float
     census_2006_population: int | None
     source_tag: str | None
-    updated_at: datetime | None = None
+    updated_at: IsoDateTimeOpt = None
 
 
 class StatesResponse(BaseModel):
-    server_utc: datetime
+    server_utc: IsoDateTime
     national_population: int
     count: int
     states: list[StateOut]
@@ -90,7 +96,7 @@ class NewsItemOut(BaseModel):
     headline: str
     source_name: str
     source_url: str
-    published_at: datetime | None
+    published_at: IsoDateTimeOpt
     metric_category: str | None
     agency: str | None
     extracted_value: int | None
@@ -129,7 +135,7 @@ class MethodologyResponse(BaseModel):
     weights: dict[str, float]
     members: list[EnsembleMemberOut]
     anchor_population: int
-    anchor_timestamp: datetime
+    anchor_timestamp: IsoDateTime
     weighted_sd: float
     confidence_margin: float
     confidence_method: str
@@ -148,13 +154,13 @@ class SourceStatusOut(BaseModel):
     records_ingested: int
     latency_ms: float | None
     message: str | None
-    fetched_at: datetime
+    fetched_at: str
 
 
 class SyncReport(BaseModel):
     ok: bool
-    started_utc: datetime
-    finished_utc: datetime
+    started_utc: IsoDateTime
+    finished_utc: IsoDateTime
     anchor_population: int
     anchor_changed: bool
     guardrail: str

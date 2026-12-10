@@ -50,8 +50,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-NG">
-      <body className="min-h-screen font-sans">
+    // `suppressHydrationWarning` covers nodes injected by browser extensions and
+    // `translate="no"` keeps machine translation from rewriting text nodes that
+    // React is hydrating (the classic source of this exact error).
+    <html lang="en-NG" translate="no" suppressHydrationWarning>
+      <body className="min-h-screen font-sans" suppressHydrationWarning>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-naija-500 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink-950"

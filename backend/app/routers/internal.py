@@ -12,6 +12,7 @@ from ..config import settings
 from ..db import cache, get_db
 from ..models import CalibrationAudit
 from ..schemas import SourceStatusOut, SyncReport
+from ..timeutil import iso_ms
 from .. import engine
 from ..seed_data import VITAL_ANNUAL
 from ..services import model, news, sources
@@ -25,7 +26,7 @@ def health(db: Session = Depends(get_db)) -> dict:
     params = model.get_active_params(db)
     return {
         "status": "ok",
-        "server_utc": datetime.now(timezone.utc),
+        "server_utc": iso_ms(datetime.now(timezone.utc)),
         "environment": settings.environment,
         "database": "postgresql" if not settings.is_sqlite else "sqlite",
         "cache": cache.backend,
@@ -75,7 +76,7 @@ def calibration_history(db: Session = Depends(get_db), limit: int = 20) -> list[
             else None,
             "actor": row.actor,
             "reason": row.reason,
-            "created_at": row.created_at,
+            "created_at": iso_ms(row.created_at),
         }
         for row in rows
     ]

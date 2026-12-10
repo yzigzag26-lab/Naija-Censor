@@ -226,7 +226,9 @@ def latest_status(db: Session) -> list[dict]:
             "records_ingested": row.records_ingested,
             "latency_ms": row.latency_ms,
             "message": row.message,
-            "fetched_at": engine.ensure_utc(row.fetched_at),
+            "fetched_at": engine.ensure_utc(row.fetched_at)
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z"),
         }
     order = [
         "UN Data Portal",
