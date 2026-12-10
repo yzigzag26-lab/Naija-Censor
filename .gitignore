@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node / Next
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local data & secrets
+*.db
+*.db-journal
+*.sqlite3
+backend/data/*.db
+.env
+.env.local
+.env.*.local
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Imported datasets (keep the workspace lean; store large CSVs externally)
+backend/data/*.csv
+!backend/data/README.md

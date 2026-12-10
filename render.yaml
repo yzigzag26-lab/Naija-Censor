@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: naijacensor-api
+    runtime: docker
+    plan: starter
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: REQUIRE_ADMIN_TOKEN
+        value: "true"
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: naijacensor-db
+          property: connectionString
+      - key: ALLOWED_ORIGINS
+        value: https://naijacensor.vercel.app
+      - key: ENABLE_BACKGROUND_JOBS
+        value: "true"
+
+databases:
+  - name: naijacensor-db
+    plan: starter
+    postgresMajorVersion: "16"
