@@ -1,0 +1,10 @@
+# Keep the serverless bundle to the application itself.
+.venv/
+venv/
+tests/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/*.db
+data/*.csv
+.env

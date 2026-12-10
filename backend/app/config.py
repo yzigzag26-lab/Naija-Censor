@@ -6,6 +6,7 @@ production against PostgreSQL + Redis (Supabase, Render, Cloud Run, ...).
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +14,23 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+try:  # the bundle is read-only on serverless platforms
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:  # pragma: no cover - depends on the host filesystem
+    pass
+
+# Vercel sets VERCEL=1 for both the build and every function invocation.
+# Serverless filesystems are read-only except /tmp, and a background scheduler
+# cannot outlive a request, so the defaults change there — explicitly, in code,
+# rather than depending on someone remembering to set two env vars.
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+
+
+def default_database_url(on_vercel: bool = IS_VERCEL) -> str:
+    """SQLite path that is writable in the intended environment."""
+    if on_vercel:
+        return "sqlite:////tmp/naija_censor.db"
+    return f"sqlite:///{DATA_DIR / 'naija_censor.db'}"
 
 
 class Settings(BaseSettings):
@@ -25,7 +42,7 @@ class Settings(BaseSettings):
 
     # --- Persistence -------------------------------------------------------
     # e.g. postgresql+psycopg://user:pass@db.supabase.co:5432/postgres
-    database_url: str = f"sqlite:///{DATA_DIR / 'naija_censor.db'}"
+    database_url: str = default_database_url()
     # Optional Redis (cache + Celery broker). Falls back to an in-process TTL cache.
     redis_url: str | None = None
     cache_ttl_seconds: int = 30
@@ -39,7 +56,8 @@ class Settings(BaseSettings):
     # --- Ingestion ---------------------------------------------------------
     http_timeout_seconds: float = 8.0
     news_fetch_timeout_seconds: float = 4.5
-    enable_background_jobs: bool = True
+    # APScheduler cannot run inside a serverless function.
+    enable_background_jobs: bool = not IS_VERCEL
     news_sync_hours: int = 6
     institutional_sync_hours: int = 12
     dataset_sync_days: int = 30
