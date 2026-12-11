@@ -287,7 +287,22 @@ def refresh_states(db: Session, national_population: int, target: date | None = 
 
 def states_query(db: Session, zone: str | None = None, sort: str | None = None) -> list[dict]:
     rows = db.scalars(select(StateDemographics)).all()
-    national = get_active_params(db).anchor_population
+    params = get_active_params(db)
+    national = params.anchor_population
+    anchor_at = engine.ensure_utc(params.anchor_timestamp)
+    now = utcnow()
+    elapsed = (now - anchor_at).total_seconds()
+    national_net = active_rates(params)["net_per_second"]
+
+    anchors = [
+        {
+            "state_code": r.state_code,
+            "population_estimate": r.population_estimate,
+            "annual_growth_rate": r.annual_growth_rate,
+        }
+        for r in rows
+    ]
+    velocities = engine.state_velocity(anchors, national_net)
     out = []
     for r in rows:
         density = round(r.population_estimate / r.land_area_km2, 1) if r.land_area_km2 else None
@@ -308,6 +323,11 @@ def states_query(db: Session, zone: str | None = None, sort: str | None = None) 
                 "projection_2022_population": r.projection_2022_population,
                 "source_tag": r.source_tag,
                 "growth_source": r.growth_source,
+                "net_per_second": velocities.get(r.state_code, 0.0),
+                "anchor_timestamp": engine.iso_ms(anchor_at),
+                "live_population": int(
+                    round(r.population_estimate + elapsed * velocities.get(r.state_code, 0.0))
+                ),
                 "updated_at": engine.iso_if_present(r.updated_at),
             }
         )
@@ -346,6 +366,7 @@ def zones_payload(db: Session) -> list[dict]:
                 "share_of_national": round(pop / national, 6),
                 "states": len(members_),
                 "growth_rate_weighted": round(growth, 2),
+                "net_per_second": round(sum(s.get("net_per_second", 0.0) for s in members_), 6),
                 "avg_density": round(sum(densities) / len(densities), 1) if densities else None,
                 "avg_median_age": round(sum(ages) / len(ages), 1) if ages else None,
             }
@@ -407,7 +428,10 @@ def methodology_payload(db: Session) -> dict:
             "37-row vector is scaled pro-rata so it sums exactly to the national ensemble. The 2006 "
             "census count is kept as a reference column. Fertility and median age are zone-level "
             "model estimates from NDHS 2023-24, labelled as modelled rather than official state "
-            "statistics. Density = population ÷ land area."
+            "statistics. Density = population ÷ land area. Each state also carries a live rate: "
+            "raw velocity is population × state growth, rescaled so the 37 rates sum exactly to "
+            "the national velocity. Differential growth survives (Kano outpaces Lagos per head) "
+            "while the live state counts always reconcile with the national ticker."
         ),
         "guardrails": [
             "AI-extracted news never mutates the ticker automatically.",

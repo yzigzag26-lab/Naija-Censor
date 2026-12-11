@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from .. import engine
 from ..db import get_db
 from ..schemas import (
     LivePopulationResponse,
@@ -35,10 +36,17 @@ def states(
     db: Session = Depends(get_db),
 ) -> StatesResponse:
     rows = model.states_query(db, zone=zone, sort=sort)
-    national = model.get_active_params(db)
+    params = model.get_active_params(db)
+    rates = model.active_rates(params)
+    now = datetime.now(timezone.utc)
+    elapsed = (now - engine.ensure_utc(params.anchor_timestamp)).total_seconds()
     return StatesResponse(
-        server_utc=datetime.now(timezone.utc),
-        national_population=national.anchor_population,
+        server_utc=now,
+        national_population=params.anchor_population,
+        national_live_population=int(
+            round(params.anchor_population + elapsed * rates["net_per_second"])
+        ),
+        national_net_per_second=rates["net_per_second"],
         count=len(rows),
         states=rows,
     )

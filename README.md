@@ -29,7 +29,7 @@ institutional signals from NPC, NIMC and NBS.
 | FR-02 | Births / deaths / migration today + year-to-date | `VitalStatsGrid.tsx`, engine `day_and_year_stats` |
 | FR-03 | Inverse-variance ensemble + published 95% interval | `engine.combine_ensemble`, `data/calibration.json` |
 | FR-04 | AI news ingestion with a verification gate | `services/news.py`, Gemini schema, `POST /internal/sync` |
-| FR-05 | 36 states + FCT explorer (sort, filter, export) | `StateExplorer.tsx`, `GET /api/v1/population/states` |
+| FR-05 | 36 states + FCT explorer, **live per-state counts** (sort, filter, export) | `StateExplorer.tsx`, `GET /api/v1/population/states` |
 | FR-06 | Methodology & source transparency | `/methodology`, `GET /api/v1/methodology` |
 | NFR | SSR, semantic HTML, tabular numerals, <50 ms API | force-dynamic SSR, `font-variant-numeric`, SQLite/Redis cache |
 
@@ -106,6 +106,14 @@ rows sum *exactly* to the national ensemble. The 2006 census stays visible as a
 reference column. Density uses official land areas; fertility and median age are
 labelled zone-level NDHS 2023-24 models, not official state statistics.
 
+**Every state counts live too.** Raw velocity is `population × state growth`;
+that vector is rescaled so the 37 rates sum exactly to the national
+`V_net` (0.15627/s). Differential growth survives — Kano moves at 0.0128/s,
+Lagos 0.0085/s, because Kano's projection implies faster growth — while the live
+state counts always reconcile with the national ticker at any instant. Each row
+carries `net_per_second`, `anchor_timestamp` and `live_population`; the UI ticks
+them at 1 Hz from the server snapshot.
+
 ### Accuracy, honestly
 
 - Three of the four members lean on UN WPP (the World Bank series is harmonised;
@@ -133,7 +141,7 @@ labelled zone-level NDHS 2023-24 models, not official state statistics.
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/v1/population/live` | server UTC, anchor, current population, velocity, flows, CI, milestone |
-| GET | `/api/v1/population/states` | 37 rows · `?zone=South West&sort=-density_per_km2` |
+| GET | `/api/v1/population/states` | 37 rows, each with a live rate + count · `?zone=South West&sort=-density_per_km2` |
 | GET | `/api/v1/population/states/{code}` | single state profile (`LA`, `KN`, …) |
 | GET | `/api/v1/population/zones` | six geopolitical rollups |
 | GET | `/api/v1/news/verified` | paginated verified signals · `?category=` `?agency=` |

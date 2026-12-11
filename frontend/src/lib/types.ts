@@ -65,12 +65,17 @@ export interface StateRow {
   projection_2022_population: number | null;
   source_tag: string | null;
   growth_source: string | null;
+  net_per_second: number;
+  anchor_timestamp: string | null;
+  live_population: number | null;
   updated_at: string | null;
 }
 
 export interface StatesPayload {
   server_utc: string;
   national_population: number;
+  national_live_population: number | null;
+  national_net_per_second: number | null;
   count: number;
   states: StateRow[];
 }
@@ -81,6 +86,7 @@ export interface Zone {
   share_of_national: number;
   states: number;
   growth_rate_weighted: number;
+  net_per_second: number;
   avg_density: number | null;
   avg_median_age: number | null;
 }

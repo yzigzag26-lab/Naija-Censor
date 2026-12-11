@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import pytest
+
 from app.config import settings
 
 
@@ -61,6 +63,23 @@ def test_states_sum_to_anchor_and_support_filters(client):
 
     missing = client.get("/api/v1/population/states/ZZ")
     assert missing.status_code == 404
+
+
+def test_every_state_has_a_live_count_that_reconciles(client):
+    body = client.get("/api/v1/population/states").json()
+    states = body["states"]
+
+    assert all(state["net_per_second"] > 0 for state in states)
+    assert all(state["live_population"] for state in states)
+    assert all(state["anchor_timestamp"].endswith("Z") for state in states)
+    # The 37 live state counts sum to the live national figure (integer rounding).
+    assert abs(sum(state["live_population"] for state in states) - body["national_live_population"]) <= 40
+    # ...and the 37 rates are exactly the national rate.
+    assert sum(state["net_per_second"] for state in states) == pytest.approx(
+        body["national_net_per_second"], rel=1e-9
+    )
+    # Live values are ahead of the frozen anchor once time has passed.
+    assert sum(state["live_population"] for state in states) >= body["national_population"]
 
 
 def test_zones_cover_all_37_states(client):

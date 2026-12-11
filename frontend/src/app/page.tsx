@@ -163,7 +163,11 @@ export default async function HomePage() {
 
             {/* ---------------- States / FR-05 ---------------- */}
             <div id="states" className="scroll-mt-24">
-              <StateExplorer states={states.states} nationalPopulation={states.national_population} />
+              <StateExplorer
+                states={states.states}
+                nationalPopulation={states.national_population}
+                serverUtc={states.server_utc}
+              />
             </div>
 
             {/* ---------------- Signals / FR-04 ---------------- */}
