@@ -8,6 +8,11 @@ institutional signals from NPC, NIMC and NBS.
 > **Estimates, not enumeration.** Nigeria's last census was in 2006. Every figure here is a model
 > output with a dated anchor, cited inputs and a confidence margin — never presented as a count.
 
+**Live on Vercel:** [naijacensor.vercel.app](https://naijacensor.vercel.app) (frontend) ·
+[naijacensor-api.vercel.app/api/v1/health](https://naijacensor-api.vercel.app/api/v1/health) (API).
+Both deployments build from `main`; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) §0 for the
+serverless caveats that apply to the live instance.
+
 ---
 
 ## What's inside

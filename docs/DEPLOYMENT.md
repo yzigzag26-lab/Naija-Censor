@@ -16,6 +16,26 @@ Vercel + Render
                                                     └──▶ Redis (optional)  ·  Gemini API (optional)
 ```
 
+## 0 · Live production instance (all-Vercel)
+
+Both deployables are already running on Vercel (team **Kalinux**), auto-deployed from `main`:
+
+| Service | Project | URL | Health |
+|---|---|---|---|
+| Frontend | `naijacensor` (root `frontend`, Next.js) | <https://naijacensor.vercel.app> | `/` and `/methodology` render the anchor server-side |
+| API | `naijacensor-api` (root `backend`, FastAPI) | <https://naijacensor-api.vercel.app> | `/api/v1/health` → `status: ok` |
+
+Environment: on the API, `ENVIRONMENT=production`, `REQUIRE_ADMIN_TOKEN=true` and an encrypted
+`ADMIN_TOKEN`; on the frontend, `BACKEND_URL=https://naijacensor-api.vercel.app` (baked in at build
+time — change it and redeploy) plus the same `ADMIN_TOKEN`. The browser only talks to the frontend
+origin: `/engine/*` is rewritten server-side to the API's `/api/v1/*` (e.g.
+`https://naijacensor.vercel.app/engine/population/live`).
+
+Both functions run in region `iad1`. On the live instance the numbers come from the **bundled dated
+dataset**, which is exactly what the platform is designed to fall back to; `/api/v1/internal/sync`
+still runs but its writes live in that instance's `/tmp` SQLite and disappear with the instance
+(see §1b). For durable scheduled ingestion, promote the Render/Postgres shape in §2.
+
 ## 1 · Database — Supabase
 
 1. Create a Supabase project and copy the **pooled** connection string
