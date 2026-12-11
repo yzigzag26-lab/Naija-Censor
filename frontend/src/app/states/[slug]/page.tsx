@@ -7,7 +7,7 @@ import { STATES, slugify } from "@/lib/states-list";
 import { formatCompact, formatInt, formatPercent } from "@/lib/format";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbLd, stateDatasetLd, type JsonLdObject } from "@/lib/seo";
-import { absolute } from "@/lib/site";
+import { SITE, absolute } from "@/lib/site";
 import { pageMeta } from "@/lib/seo-meta";
 
 export const revalidate = 900;
@@ -20,6 +20,10 @@ export function generateStaticParams() {
 const label = (name: string) =>
   name === "Federal Capital Territory" ? name : `${name} State`;
 
+/** FCT is 27 characters before the word "population" — abbreviate it in titles. */
+const shortName = (name: string) =>
+  name === "Federal Capital Territory" ? "Abuja (FCT)" : name;
+
 export async function generateMetadata({
   params,
 }: {
@@ -29,17 +33,20 @@ export async function generateMetadata({
   if (!found) return { title: "State not found", robots: { index: false, follow: false } };
 
   const { view, all } = found;
-  const title = `${view.name} Population 2026 — ${formatInt(view.population)} People, Live`;
-  const description = `${label(view.name)} has an estimated population of ${formatInt(
+  const title = `${shortName(view.name)} population 2026 — ${formatCompact(
     view.population,
-  )} (${formatPercent(view.share, 2)} of Nigeria), growing ${formatPercent(
+  )} live · ${SITE.name}`;
+  const description = `${label(view.name)} population 2026: ${formatInt(
+    view.population,
+  )} people (${formatPercent(view.share, 2)} of Nigeria), +${formatPercent(
     view.growthPct / 100,
     1,
-  )} a year at ${formatInt(view.density)} people/km². Capital ${view.capital}; ${view.zone} zone. Sources, method and caveats shown.`;
+  )}/yr, ${formatInt(view.density)}/km². Capital ${view.capital}. Method and caveats included.`;
 
   return pageMeta({
     title,
     description,
+    absoluteTitle: true,
     path: `/states/${view.slug}`,
     type: "article",
     keywords: [
