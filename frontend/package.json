@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3000",
     "typecheck": "tsc --noEmit",
-    "test:hydration": "node scripts/check-hydration.mjs"
+    "test:hydration": "node scripts/check-hydration.mjs",
+    "seo:audit": "node scripts/audit-seo.mjs",
+    "indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

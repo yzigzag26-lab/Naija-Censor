@@ -5,12 +5,13 @@ import { breadcrumbLd, organizationLd, type JsonLdObject } from "@/lib/seo";
 import { SITE, absolute } from "@/lib/site";
 import { pageMeta } from "@/lib/seo-meta";
 
-const TITLE = "About NaijaCensor — who produces Nigeria's live population number";
+const TITLE = "About NaijaCensor — sources, method and how to cite";
 const DESCRIPTION =
-  "NaijaCensor is an independent, open-methodology estimate of Nigeria's population. What it is, what it is not, which sources it uses, how to cite it and how to report an error.";
+  "NaijaCensor is an independent, open-methodology estimate of Nigeria's population: what it is, what it is not, which sources it uses and how to cite it.";
 
 export const metadata: Metadata = pageMeta({
   title: TITLE,
+  absoluteTitle: true,
   description: DESCRIPTION,
   path: "/about",
   keywords: ["about NaijaCensor", "Nigeria population sources", "cite Nigeria population estimate"],

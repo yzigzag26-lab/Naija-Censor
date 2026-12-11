@@ -10,9 +10,9 @@ import { absolute } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMeta({
-  title: "Methodology — how Nigeria's population is calculated",
+  title: "Methodology: how Nigeria's population is calculated",
   description:
-    "The inverse-variance formula, the active source weights, the Monte-Carlo derivation of the confidence interval and every cited dataset behind Nigeria's live population estimate.",
+    "The inverse-variance formula, active source weights, the Monte-Carlo interval and every cited dataset behind Nigeria's live population estimate.",
   keywords: [
     "Nigeria population methodology",
     "how is Nigeria's population calculated",

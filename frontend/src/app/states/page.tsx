@@ -11,9 +11,9 @@ import { pageMeta } from "@/lib/seo-meta";
 
 export const revalidate = 900;
 
-const TITLE = "Nigeria Population by State 2026 — All 36 States + FCT";
+const TITLE = "Nigeria Population by State 2026 — All 36 + FCT";
 const DESCRIPTION =
-  "Every Nigerian state ranked by population for 2026, with live counts, share of the national total, annual growth rate and density. Kano, Lagos and Katsina lead; Bayelsa is smallest.";
+  "Every Nigerian state ranked by 2026 population, with live counts, share of the national total, growth and density. Kano, Lagos and Katsina lead; Bayelsa is smallest.";
 
 export const metadata: Metadata = pageMeta({
   title: TITLE,

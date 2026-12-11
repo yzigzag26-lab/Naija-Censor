@@ -17,6 +17,8 @@ const OG_IMAGE = {
  */
 export function pageMeta(options: {
   title: string;
+  /** Emit `title` verbatim instead of running it through the layout template. */
+  absoluteTitle?: boolean;
   description: string;
   path: string;
   keywords?: string[];
@@ -24,14 +26,25 @@ export function pageMeta(options: {
   image?: { url: string; width: number; height: number; alt: string };
   noindex?: boolean;
 }): Metadata {
-  const { title, description, path, keywords = [], type = "website", image, noindex } = options;
+  const {
+    title,
+    description,
+    path,
+    keywords = [],
+    type = "website",
+    image,
+    noindex,
+    absoluteTitle,
+  } = options;
   const url = absolute(path);
   const ogImage = image
     ? { ...image, type: "image/png" as const }
     : { ...OG_IMAGE };
 
   return {
-    title,
+    // Titles are a hard budget: Google shows roughly 60 characters. State pages
+    // use `absoluteTitle` so the brand suffix cannot push them past it.
+    title: absoluteTitle ? { absolute: title } : title,
     description,
     ...(keywords.length ? { keywords } : {}),
     alternates: {

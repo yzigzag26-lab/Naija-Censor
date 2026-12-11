@@ -118,3 +118,64 @@ Rich-result and schema validators to run against the deployed host:
 [Rich Results Test](https://search.google.com/test/rich-results?url=https%3A%2F%2Fnaijacensor.vercel.app),
 [Schema Markup Validator](https://validator.schema.org/#url=https%3A%2F%2Fnaijacensor.vercel.app),
 [PageSpeed Insights](https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fnaijacensor.vercel.app).
+
+## 7 · After the sitemap: the indexing queue
+
+Submitting `sitemap.xml` puts all 41 URLs in Google's queue. Nothing else needs
+to be built or "optimised" for them to be found — they are already discoverable
+three ways: the sitemap, 37 internal links from the homepage, and cross-links on
+`/states`.
+
+### Google's queue, in order of what to expect
+
+| Day | What normally happens |
+|---|---|
+| 0 | Sitemap status goes *Success*; URLs appear as **Discovered – currently not indexed** |
+| 1–3 | Googlebot fetches a first batch; the home page and `/states` usually flip to **Indexed** |
+| 3–7 | State pages flip; **Crawled – currently not indexed** is the usual waiting state, not an error |
+| 7–14 | Most of the 41 indexed; first impressions on long-tail queries |
+
+Two statuses are *not* problems and should not be "fixed": **Discovered – currently
+not indexed** and **Crawled – currently not indexed**. They mean Google knows the
+URL and has not decided yet. Real problems look different: *Excluded by
+'noindex'*, *Soft 404*, *Blocked by robots.txt*, *Alternate page with proper
+canonical tag* on a URL that should be canonical.
+
+### Request-indexing quota
+
+URL Inspection → *Request indexing* is rate-limited (roughly ten URLs a day per
+property, less for a brand-new site), so spend it where it moves the most:
+`/`, `/states`, `/states/kano`, `/states/lagos`, `/states/katsina`,
+`/states/oyo`, `/states/kaduna`, `/methodology`, `/about` — then stop. The
+remaining 28 state pages are one click deep from `/states` and will be discovered
+by crawling; burning quota on them changes nothing. If the quota is exhausted,
+wait for the next day — no workaround exists and none is needed.
+
+### Bing, Yandex, Seznam, Naver — no quota, no account
+
+IndexNow pushes everything in the sitemap in one request. Google does not
+participate in IndexNow, so this is a second-engine lever only:
+
+```bash
+cd frontend
+npm run indexnow              # posts all 41 URLs to api.indexnow.org
+npm run indexnow -- --dry-run # print the payload without sending
+```
+
+The ownership key is `public/<32-hex>.txt`, served at `https://<host>/<key>.txt`.
+Bing Webmaster Tools also accepts a sitemap submission and its own verification
+file (`NEXT_PUBLIC_BING_SITE_VERIFICATION`).
+
+### Re-run the on-page audit any time
+
+```bash
+cd frontend
+npm run seo:audit                              # local build on :3000
+npm run seo:audit -- https://naijacensor.vercel.app
+```
+
+It walks the sitemap and fails the build if any URL is not 200, has no
+self-referencing canonical, is `noindex`, has zero or two `<h1>`s, has a missing
+or oversized title/description, has invalid JSON-LD, or has no `og:image`. The
+41/41 pass is the baseline: if a future deploy breaks one of those, the audit
+says which.
