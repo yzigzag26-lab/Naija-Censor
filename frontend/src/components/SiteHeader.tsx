@@ -5,9 +5,10 @@ import { SyncButton } from "./SyncButton";
 
 const LINKS = [
   { href: "/#live", label: "Live" },
-  { href: "/#states", label: "36 states" },
+  { href: "/states", label: "By state" },
   { href: "/#signals", label: "Signals" },
   { href: "/methodology", label: "Methodology" },
+  { href: "/about", label: "About" },
 ];
 
 export function SiteHeader() {

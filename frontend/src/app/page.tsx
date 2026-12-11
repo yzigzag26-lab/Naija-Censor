@@ -12,15 +12,33 @@ import { StateExplorer } from "@/components/StateExplorer";
 import { SignalsFeed } from "@/components/SignalsFeed";
 import { MethodologyPreview } from "@/components/MethodologyPreview";
 import { CensusGap } from "@/components/CensusGap";
+import { PopulationExplainer, buildHomeFaq } from "@/components/PopulationExplainer";
+import { JsonLd } from "@/components/JsonLd";
+import { datasetLd, faqLd, itemListLd, type JsonLdObject } from "@/lib/seo";
+import { slugify } from "@/lib/states-list";
+import { pageMeta } from "@/lib/seo-meta";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export const metadata: Metadata = {
-  title: "Nigeria live population · weighted ensemble estimate",
+export const metadata: Metadata = pageMeta({
+  title: "Nigeria Population 2026 — Live Counter, by State",
   description:
-    "Live estimated population of Nigeria, synchronized to UTC: births, deaths and migration today, a published 95% interval, all 36 states + FCT, and AI-verified NPC/NIMC/NBS signals. Every input is dated and cited.",
-};
+    "How many people live in Nigeria? A live, sourced estimate: births, deaths and migration per second, a published 95% interval, and a live population for all 36 states + FCT.",
+  keywords: [
+    "Nigeria population",
+    "Nigeria population 2026",
+    "population of Nigeria",
+    "Nigeria population live",
+    "Nigeria population clock",
+    "how many people live in Nigeria",
+    "Nigeria population by state",
+    "Nigeria birth rate",
+    "Nigeria census",
+    "how many people live in Nigeria 2026",
+  ],
+  path: "/",
+});
 
 export default async function HomePage() {
   const [dashboard, methodology] = await Promise.all([fetchDashboard(), fetchMethodology()]);
@@ -28,38 +46,21 @@ export default async function HomePage() {
 
   const ready = live && states && zones && news && sources && methodology;
 
-  const jsonLd = ready
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Dataset",
-        name: "Nigeria Live Demographic Intelligence — population estimate",
-        description:
-          "Weighted-ensemble estimate of Nigeria's population with uncertainty band, state-level breakdown and verified institutional signals.",
-        temporalCoverage: "2025/2026",
-        spatialCoverage: { "@type": "Place", name: "Federal Republic of Nigeria" },
-        creator: { "@type": "Organization", name: "NaijaCensor" },
-        license: "https://creativecommons.org/licenses/by/4.0/",
-        variableMeasured: [
-          "Total population",
-          "Births per second",
-          "Deaths per second",
-          "Net migration",
-          "State population",
-        ],
-        distribution: {
-          "@type": "DataDownload",
-          contentUrl: "/engine/population/live",
-          encodingFormat: "application/json",
-        },
-      }
-    : null;
-
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      {ready && (
+        <JsonLd
+          data={
+            [
+              datasetLd(live, states),
+              faqLd(buildHomeFaq(live, states.states, states.national_population)),
+              itemListLd(
+                [...states.states]
+                  .sort((a, b) => (b.live_population ?? 0) - (a.live_population ?? 0))
+                  .map((state) => ({ name: state.state_name, slug: slugify(state.state_name) })),
+              ),
+            ] satisfies JsonLdObject[]
+          }
         />
       )}
 
@@ -169,6 +170,13 @@ export default async function HomePage() {
                 serverUtc={states.server_utc}
               />
             </div>
+
+            {/* ---------------- Long-form explanation + FAQ ---------------- */}
+            <PopulationExplainer
+              live={live}
+              states={states.states}
+              national={states.national_population}
+            />
 
             {/* ---------------- Signals / FR-04 ---------------- */}
             <div id="signals" className="scroll-mt-24">

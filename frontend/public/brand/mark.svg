@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="NaijaCensor mark: three rising vertical bars in Nigeria's green and white">
+  <title>NaijaCensor</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F16"/>
+      <stop offset="55%" stop-color="#06110B"/>
+      <stop offset="100%" stop-color="#03080A"/>
+    </linearGradient>
+    <linearGradient id="barRise" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0E9F6E"/>
+      <stop offset="100%" stop-color="#3BE39B"/>
+    </linearGradient>
+    <linearGradient id="barLeft" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0B7A55"/>
+      <stop offset="100%" stop-color="#12B76A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.16" r="0.85">
+      <stop offset="0%" stop-color="#2CCF8C" stop-opacity="0.30"/>
+      <stop offset="60%" stop-color="#2CCF8C" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#2CCF8C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- tile -->
+  <rect width="512" height="512" rx="116" fill="url(#tile)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+  <rect x="9" y="9" width="494" height="494" rx="108" fill="none" stroke="#2CCF8C" stroke-opacity="0.26" stroke-width="6"/>
+
+  <!-- growth baseline -->
+  <rect x="96" y="398" width="320" height="10" rx="5" fill="#F4FBF7" fill-opacity="0.18"/>
+
+  <!-- three rising bars: green · white · green (Nigeria's flag as a growth chart) -->
+  <rect x="112" y="256" width="80" height="132" rx="18" fill="url(#barLeft)"/>
+  <rect x="216" y="192" width="80" height="196" rx="18" fill="#F4FBF7"/>
+  <rect x="320" y="120" width="80" height="268" rx="18" fill="url(#barRise)"/>
+
+  <!-- live pulse above the tallest bar -->
+  <circle cx="360" cy="64" r="18" fill="#3BE39B"/>
+  <circle cx="360" cy="64" r="30" fill="none" stroke="#3BE39B" stroke-opacity="0.35" stroke-width="8"/>
+</svg>

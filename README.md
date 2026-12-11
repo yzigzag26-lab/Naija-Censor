@@ -36,6 +36,7 @@ serverless caveats that apply to the live instance.
 | FR-04 | AI news ingestion with a verification gate | `services/news.py`, Gemini schema, `POST /internal/sync` |
 | FR-05 | 36 states + FCT explorer, **live per-state counts** (sort, filter, export) | `StateExplorer.tsx`, `GET /api/v1/population/states` |
 | FR-06 | Methodology & source transparency | `/methodology`, `GET /api/v1/methodology` |
+| SEO | 41 indexable URLs, Dataset/FAQ/ItemList/Breadcrumb structured data, per-state pages, sitemap, robots, 1200×630 social card | `src/app/sitemap.ts`, `src/lib/seo.ts`, [docs/SEO.md](docs/SEO.md) |
 | NFR | SSR, semantic HTML, tabular numerals, <50 ms API | force-dynamic SSR, `font-variant-numeric`, SQLite/Redis cache |
 
 ---

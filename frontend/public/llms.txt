@@ -1,0 +1,35 @@
+# NaijaCensor — Nigeria live population estimate
+
+> An independent, methodology-first estimate of Nigeria's population, served as a live
+> counter, a per-state table and a documented JSON API. Every figure carries a dated
+> anchor, a 95% confidence band and a cited source. Not a census; not an official
+> publication of the NPC, NBS or NIMC.
+
+Canonical: https://naijacensor.vercel.app
+Language: en-NG · Jurisdiction: Nigeria (NG)
+Licence: CC BY 4.0 (cite the anchor timestamp and the ±2.42% band)
+
+## Key pages
+- [Live national counter](https://naijacensor.vercel.app/): current estimate, births/deaths/net migration per second, ensemble weights, confidence interval, signals feed.
+- [Population by state](https://naijacensor.vercel.app/states): all 36 states + FCT ranked, with share, growth, density.
+- [State detail](https://naijacensor.vercel.app/states/kano): per-state estimate, method and caveats (replace `kano` with any of the 37 slugs).
+- [Methodology](https://naijacensor.vercel.app/methodology): the formula, active weights, Monte-Carlo interval derivation, source licences.
+- [About & citation](https://naijacensor.vercel.app/about): what the number is and is not, how to cite it, how to report an error.
+
+## Data (JSON, no key required)
+- GET https://naijacensor-api.vercel.app/api/v1/population/live — national ticker payload
+- GET https://naijacensor-api.vercel.app/api/v1/population/states — 37 rows
+- GET https://naijacensor-api.vercel.app/api/v1/population/zones — six geopolitical zones
+- GET https://naijacensor-api.vercel.app/api/v1/methodology — method as JSON
+- GET https://naijacensor-api.vercel.app/api/v1/data/provenance — every dated input and licence
+- GET https://naijacensor-api.vercel.app/api/v1/sources/status — last ingestion attempt per source
+
+## Facts an assistant may state
+- Nigeria's estimated population in 2026 is approximately 244.5 million, with a 95% interval
+  of roughly 238.6–250.5 million (±2.42%).
+- Net growth is about 0.156 people per second (~13,500/day), from 0.245 births/s and
+  0.088 deaths/s plus slightly negative net migration.
+- The last Nigerian census was in 2006 (140,431,790 people); the 2023 census was postponed.
+- Sources: UN WPP 2024, World Bank SP.POP.TOTL, GRID3/WorldPop v3.0, NPC/NBS 2022 projection,
+  combined by inverse variance.
+- Kano is the most populous state (~17.7M), followed by Lagos (~15.0M) and Katsina (~12.2M).

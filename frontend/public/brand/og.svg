@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="NaijaCensor — Nigeria live population estimate">
+  <title>NaijaCensor — Nigeria live population</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07130D"/>
+      <stop offset="60%" stop-color="#040706"/>
+      <stop offset="100%" stop-color="#03080A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.18" cy="0.1" r="0.9">
+      <stop offset="0%" stop-color="#2CCF8C" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#2CCF8C" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#2CCF8C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="barL" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0B7A55"/>
+      <stop offset="100%" stop-color="#12B76A"/>
+    </linearGradient>
+    <linearGradient id="barR" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0E9F6E"/>
+      <stop offset="100%" stop-color="#3BE39B"/>
+    </linearGradient>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#2CCF8C" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect x="0" y="0" width="1200" height="8" fill="#2CCF8C"/>
+
+  <!-- mark -->
+  <g transform="translate(72,64) scale(0.26)">
+    <rect width="512" height="512" rx="116" fill="#06110B" stroke="#2CCF8C" stroke-opacity="0.3" stroke-width="10"/>
+    <rect x="96" y="398" width="320" height="10" rx="5" fill="#F4FBF7" fill-opacity="0.18"/>
+    <rect x="112" y="256" width="80" height="132" rx="18" fill="url(#barL)"/>
+    <rect x="216" y="192" width="80" height="196" rx="18" fill="#F4FBF7"/>
+    <rect x="320" y="120" width="80" height="268" rx="18" fill="url(#barR)"/>
+    <circle cx="360" cy="64" r="18" fill="#3BE39B"/>
+  </g>
+
+  <g font-family="DejaVu Sans">
+    <text x="226" y="126" font-family="DejaVu Sans" font-weight="bold" font-size="42" fill="#F4FBF7">Naija<tspan fill="#3BE39B">Censor</tspan></text>
+    <text x="228" y="162" font-size="18" letter-spacing="4.5" fill="#7FCFAE">NIGERIA · LIVE DEMOGRAPHIC INTELLIGENCE</text>
+
+    <!-- live pill -->
+    <g transform="translate(72,232)">
+      <rect width="330" height="46" rx="23" fill="#0B2A1D" stroke="#2CCF8C" stroke-opacity="0.45"/>
+      <circle cx="28" cy="23" r="7" fill="#3BE39B"/>
+      <text x="48" y="30" font-size="19" letter-spacing="2.4" fill="#A9EFCE">LIVE · SYNCED TO UTC</text>
+    </g>
+
+    <text x="72" y="352" font-weight="bold" font-size="54" fill="#DAF3E7">Estimated population of Nigeria</text>
+    <text x="70" y="470" font-family="DejaVu Sans Mono" font-weight="bold" font-size="104" fill="#3BE39B">244,537,683</text>
+    <text x="72" y="524" font-size="26" fill="#B7C9C1">95% interval 238.6M – 250.5M · ±2.42% · 4 dated sources · no census since 2006</text>
+  </g>
+
+  <!-- bottom bar -->
+  <rect x="0" y="560" width="1200" height="70" fill="#06110B"/>
+  <rect x="0" y="560" width="1200" height="1" fill="#2CCF8C" fill-opacity="0.25"/>
+  <g font-family="DejaVu Sans" font-weight="bold">
+    <text x="72" y="604" font-size="24" fill="#F4FBF7">naijacensor.vercel.app</text>
+    <text x="1128" y="604" font-size="22" fill="#7FCFAE" text-anchor="end">inverse-variance ensemble · 36 states + FCT</text>
+  </g>
+</svg>
