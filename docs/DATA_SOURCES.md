@@ -107,6 +107,11 @@ Method:
 3. Scale the 37-row vector pro-rata so it sums *exactly* to the national
    ensemble mean.
 
+Live rates: each state's raw velocity is `P_2022→today × state growth`, then the
+37-row vector is rescaled so it sums exactly to the national `V_net`. That keeps
+differential growth (Kano 0.0128/s, Lagos 0.0085/s) while guaranteeing the state
+table reconciles with the national ticker at any instant.
+
 Fertility and median age are **zone-level model estimates** from NDHS 2023-24
 (NW 6.3 / 16.4y, NE 5.9 / 16.6y, NC 5.1 / 18.0y, SW 4.3 / 20.6y, SE 4.4 / 21.3y,
 SS 4.2 / 20.4y) and are labelled as modelled in the API (`growth_source`,

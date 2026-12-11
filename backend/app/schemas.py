@@ -78,12 +78,17 @@ class StateOut(BaseModel):
     projection_2022_population: int | None = None
     source_tag: str | None
     growth_source: str | None = None
+    net_per_second: float = 0.0
+    anchor_timestamp: IsoDateTime | None = None
+    live_population: int | None = None
     updated_at: IsoDateTimeOpt = None
 
 
 class StatesResponse(BaseModel):
     server_utc: IsoDateTime
     national_population: int
+    national_live_population: int | None = None
+    national_net_per_second: float | None = None
     count: int
     states: list[StateOut]
 
@@ -94,6 +99,7 @@ class ZoneSummary(BaseModel):
     share_of_national: float
     states: int
     growth_rate_weighted: float
+    net_per_second: float = 0.0
     avg_density: float | None
     avg_median_age: float | None
 

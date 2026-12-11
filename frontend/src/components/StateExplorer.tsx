@@ -1,9 +1,9 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Download, Search } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronDown, Download, Radio, Search } from "lucide-react";
 import type { StateRow } from "@/lib/types";
-import { formatInt, formatPercent } from "@/lib/format";
+import { formatInt, formatPercent, formatRate, parseUtc } from "@/lib/format";
 
 type SortKey =
   | "state_name"
@@ -26,7 +26,7 @@ const ZONES = [
 
 const COLUMNS: { key: SortKey; label: string; align?: "right"; className?: string }[] = [
   { key: "state_name", label: "State" },
-  { key: "population_estimate", label: "Population", align: "right" },
+  { key: "population_estimate", label: "Population · live", align: "right" },
   { key: "share_of_national", label: "Share", className: "hidden md:table-cell" },
   { key: "annual_growth_rate", label: "Growth", align: "right" },
   { key: "density_per_km2", label: "/km²", align: "right", className: "hidden lg:table-cell" },
@@ -37,11 +37,16 @@ const COLUMNS: { key: SortKey; label: string; align?: "right"; className?: strin
 export function StateExplorer({
   states,
   nationalPopulation,
+  serverUtc,
 }: {
   states: StateRow[];
   nationalPopulation: number;
+  serverUtc?: string | null;
 }) {
   const [query, setQuery] = useState("");
+  // Seconds elapsed since the server snapshot, applied identically to every row
+  // so the live state counts keep summing to the live national ticker.
+  const [elapsed, setElapsed] = useState(0);
   const [zone, setZone] = useState("All zones");
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
     key: "population_estimate",
@@ -49,6 +54,23 @@ export function StateExplorer({
   });
   const [expanded, setExpanded] = useState<string | null>(null);
   const deferredQuery = useDeferredValue(query);
+
+  useEffect(() => {
+    const snapshot = parseUtc(serverUtc ?? states[0]?.anchor_timestamp);
+    if (!Number.isFinite(snapshot)) return;
+    const offset = snapshot - Date.now();
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tick = () => setElapsed(Math.max(0, (Date.now() + offset - snapshot) / 1000));
+    tick();
+    const id = window.setInterval(tick, reduceMotion ? 5000 : 1000);
+    return () => window.clearInterval(id);
+  }, [serverUtc, states]);
+
+  const liveOf = (state: StateRow) =>
+    (state.live_population ?? state.population_estimate) + elapsed * (state.net_per_second ?? 0);
 
   const maxDensity = useMemo(
     () => Math.max(...states.map((state) => state.density_per_km2 ?? 0), 1),
@@ -109,6 +131,8 @@ export function StateExplorer({
       "census_2006",
       "npc_2022_projection",
       "growth_source",
+      "net_per_second",
+      "live_population_at_snapshot",
     ].join(",");
     const body = rows
       .map((state) =>
@@ -127,6 +151,8 @@ export function StateExplorer({
           state.census_2006_population ?? "",
           state.projection_2022_population ?? "",
           `"${state.growth_source ?? ""}"`,
+          state.net_per_second,
+          state.live_population ?? state.population_estimate,
         ].join(","),
       )
       .join("\n");
@@ -139,7 +165,7 @@ export function StateExplorer({
     URL.revokeObjectURL(url);
   }
 
-  const filteredPopulation = rows.reduce((acc, state) => acc + state.population_estimate, 0);
+  const filteredPopulation = rows.reduce((acc, state) => acc + liveOf(state), 0);
 
   return (
     <section aria-labelledby="states-heading" className="panel overflow-hidden">
@@ -150,8 +176,8 @@ export function StateExplorer({
             36 states + FCT
           </h2>
           <p className="mt-1 max-w-xl text-[11.5px] leading-relaxed text-white/40">
-            Projected from the 2006 census with state-specific growth, then scaled so the column
-            sums to the national ensemble. Sort, filter or export.
+            Each state counts live from its share of the national ensemble, at its own growth
+            rate. The 37 live figures always sum to the national ticker. Sort, filter or export.
           </p>
         </div>
 
@@ -192,8 +218,14 @@ export function StateExplorer({
             {option}
           </button>
         ))}
-        <span className="ml-auto hidden shrink-0 self-center font-mono text-[10px] uppercase tracking-[0.14em] text-white/40 sm:block">
-          {rows.length} of {states.length} · {formatInt(filteredPopulation)}
+        <span className="ml-auto hidden shrink-0 items-center gap-2 self-center font-mono text-[10px] uppercase tracking-[0.14em] text-white/50 sm:flex">
+          <span className="inline-flex items-center gap-1.5 text-naija-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-naija-400 animate-pulse-dot" aria-hidden />
+            live · 1 Hz
+          </span>
+          <span className="num text-white/40">
+            {rows.length} of {states.length} · {formatInt(filteredPopulation)}
+          </span>
         </span>
       </div>
 
@@ -259,6 +291,7 @@ export function StateExplorer({
                   isOpen={isOpen}
                   densityWidth={densityWidth}
                   maxShare={maxShare}
+                  livePopulation={liveOf(state)}
                   onToggle={() =>
                     setExpanded((current) => (current === state.state_code ? null : state.state_code))
                   }
@@ -277,7 +310,7 @@ export function StateExplorer({
       </div>
 
       <p className="border-t border-line px-5 py-3 font-mono text-[10px] uppercase tracking-[0.12em] text-white/45">
-        Base: NPC/NBS 2022 projections, advanced at state growth and scaled to the national ensemble · the 2006 census is shown for reference · TFR and median age are zone-level NDHS models
+        Live: anchor + state rate × elapsed since the server snapshot · sum of the 37 live counts equals the national ticker · base is the NPC/NBS 2022 projection · TFR and median age are zone-level NDHS models
       </p>
     </section>
   );
@@ -289,6 +322,7 @@ function StateRowView({
   isOpen,
   densityWidth,
   maxShare,
+  livePopulation,
   onToggle,
 }: {
   state: StateRow;
@@ -296,6 +330,7 @@ function StateRowView({
   isOpen: boolean;
   densityWidth: number;
   maxShare: number;
+  livePopulation: number;
   onToggle: () => void;
 }) {
   return (
@@ -319,7 +354,10 @@ function StateRowView({
           </div>
         </td>
         <td className="num px-3 py-2.5 text-right font-mono text-[12.5px] text-white/85">
-          {formatInt(state.population_estimate)}
+          {formatInt(livePopulation)}
+          <span className="ml-1.5 hidden align-middle font-mono text-[9px] text-naija-300/60 lg:inline">
+            +{formatRate(state.net_per_second, 4)}/s
+          </span>
         </td>
         <td className="hidden px-3 py-2.5 md:table-cell">
           <div className="flex items-center gap-2">
@@ -377,7 +415,7 @@ function StateRowView({
       {isOpen && (
         <tr className="border-b border-line bg-ink-900/60">
           <td colSpan={9} className="px-5 py-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <Fact label="2006 census" value={formatInt(state.census_2006_population)} />
               <Fact
                 label="NPC 2022 projection"
@@ -386,6 +424,10 @@ function StateRowView({
               <Fact
                 label="Land area"
                 value={state.land_area_km2 ? `${formatInt(state.land_area_km2)} km²` : "—"}
+              />
+              <Fact
+                label="Live rate"
+                value={`+${formatRate(state.net_per_second, 4)} people/s`}
               />
               <Fact label="Density" value={`${formatInt(state.density_per_km2)} / km²`} />
               <Fact

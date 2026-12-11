@@ -435,6 +435,29 @@ def allocate_states(
     return allocated
 
 
+def state_velocity(rows: list[dict], national_net_per_second: float) -> dict[str, float]:
+    """Per-second growth for each state, in people/second.
+
+    Raw velocity is ``population × state growth rate``. That vector is then
+    rescaled so it sums *exactly* to the national velocity: differential growth
+    is preserved (Kano moves faster than Lagos per head), while the 37 live state
+    counts always reconcile with the national ticker at any instant.
+    """
+    raw = {
+        row["state_code"]: row["population_estimate"] * (row["annual_growth_rate"] / 100.0)
+        for row in rows
+    }
+    total = sum(raw.values())
+    if total <= 0:  # degenerate calibration: fall back to population share
+        population = {row["state_code"]: row["population_estimate"] for row in rows}
+        total_population = sum(population.values()) or 1
+        return {
+            code: national_net_per_second * value / total_population
+            for code, value in population.items()
+        }
+    return {code: national_net_per_second * value / total for code, value in raw.items()}
+
+
 def growth_consistency(anchor_population: int, births: int, deaths: int, net_migration: int) -> dict:
     """Compare the ensemble's implied growth with the vital-rates growth.
 

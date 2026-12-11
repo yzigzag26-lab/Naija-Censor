@@ -173,6 +173,37 @@ def test_state_allocation_sums_exactly_to_anchor():
     assert by_code["LA"]["population_estimate"] > 15_000_000
 
 
+def test_state_velocities_sum_to_the_national_velocity():
+    rows = [
+        {
+            "state_code": ref.state_code,
+            "population_estimate": 6_000_000,
+            "annual_growth_rate": ref.annual_growth_rate_pct,
+        }
+        for ref in dataset.state_references()
+    ]
+    national = 0.15627089675291725
+    velocities = engine.state_velocity(rows, national)
+
+    assert len(velocities) == 37
+    assert sum(velocities.values()) == pytest.approx(national, rel=1e-12)
+    assert all(value > 0 for value in velocities.values())
+    # Differential growth survives the rescale: faster-growing states move faster.
+    fastest = max(rows, key=lambda row: row["annual_growth_rate"])
+    slowest = min(rows, key=lambda row: row["annual_growth_rate"])
+    assert velocities[fastest["state_code"]] > velocities[slowest["state_code"]]
+
+
+def test_state_velocity_falls_back_to_population_share():
+    rows = [
+        {"state_code": "A", "population_estimate": 100, "annual_growth_rate": 0.0},
+        {"state_code": "B", "population_estimate": 300, "annual_growth_rate": 0.0},
+    ]
+    velocities = engine.state_velocity(rows, 0.4)
+    assert velocities["A"] == pytest.approx(0.1)
+    assert velocities["B"] == pytest.approx(0.3)
+
+
 def test_guardrail_blocks_large_drift():
     allowed, reason = engine.guardrail_ok(250_000_000, 244_000_000, 0.05)
     assert allowed is True
