@@ -56,8 +56,18 @@ export function SiteFooter() {
           <p className="label">Platform</p>
           <ul className="mt-3 space-y-1.5">
             <li>
+              <Link href="/states" className="text-[12px] text-white/55 hover:text-naija-300">
+                Population by state (37)
+              </Link>
+            </li>
+            <li>
               <Link href="/methodology" className="text-[12px] text-white/55 hover:text-naija-300">
                 Methodology &amp; formula
+              </Link>
+            </li>
+            <li>
+              <Link href="/about" className="text-[12px] text-white/55 hover:text-naija-300">
+                About &amp; how to cite
               </Link>
             </li>
             <li>

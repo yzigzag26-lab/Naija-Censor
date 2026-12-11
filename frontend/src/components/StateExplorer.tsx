@@ -4,6 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Download, Radio, Search } from "lucide-react";
 import type { StateRow } from "@/lib/types";
 import { formatInt, formatPercent, formatRate, parseUtc } from "@/lib/format";
+import { slugify } from "@/lib/states-list";
 
 type SortKey =
   | "state_name"
@@ -346,7 +347,16 @@ function StateRowView({
               {state.state_code}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[12.5px] font-medium text-white/90">{state.state_name}</p>
+              {/* A plain anchor: the table is a data grid, and full-page
+                  navigation keeps the route out of this client component's
+                  hydration surface. */}
+              <a
+                href={`/states/${slugify(state.state_name)}`}
+                onClick={(event) => event.stopPropagation()}
+                className="block truncate text-[12.5px] font-medium text-white/90 hover:text-naija-300"
+              >
+                {state.state_name}
+              </a>
               <p className="truncate text-[10px] text-white/45">
                 {state.capital ?? "—"} · {state.geopolitical_zone}
               </p>

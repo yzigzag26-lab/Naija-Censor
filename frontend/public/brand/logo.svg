@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="NaijaCensor logo">
+  <title>NaijaCensor — Nigeria live demographic intelligence</title>
+  <defs>
+    <linearGradient id="tileL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F16"/>
+      <stop offset="100%" stop-color="#03080A"/>
+    </linearGradient>
+    <linearGradient id="barL" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0B7A55"/>
+      <stop offset="100%" stop-color="#12B76A"/>
+    </linearGradient>
+    <linearGradient id="barR" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0E9F6E"/>
+      <stop offset="100%" stop-color="#3BE39B"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0,10) scale(0.547)">
+    <rect width="512" height="512" rx="116" fill="url(#tileL)"/>
+    <rect x="9" y="9" width="494" height="494" rx="108" fill="none" stroke="#2CCF8C" stroke-opacity="0.26" stroke-width="6"/>
+    <rect x="96" y="398" width="320" height="10" rx="5" fill="#F4FBF7" fill-opacity="0.18"/>
+    <rect x="112" y="256" width="80" height="132" rx="18" fill="url(#barL)"/>
+    <rect x="216" y="192" width="80" height="196" rx="18" fill="#F4FBF7"/>
+    <rect x="320" y="120" width="80" height="268" rx="18" fill="url(#barR)"/>
+    <circle cx="360" cy="64" r="18" fill="#3BE39B"/>
+    <circle cx="360" cy="64" r="30" fill="none" stroke="#3BE39B" stroke-opacity="0.35" stroke-width="8"/>
+  </g>
+  <g font-family="DejaVu Sans" font-weight="bold">
+    <text x="330" y="150" font-size="96" fill="#F4FBF7">Naija<tspan fill="#3BE39B">Censor</tspan></text>
+    <text x="334" y="205" font-size="27" letter-spacing="7" fill="#8FD9BA">NIGERIA · LIVE DEMOGRAPHIC INTELLIGENCE</text>
+  </g>
+</svg>

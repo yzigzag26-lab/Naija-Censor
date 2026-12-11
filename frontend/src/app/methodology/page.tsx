@@ -3,13 +3,26 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { fetchCalibrationHistory, fetchLive, fetchMethodology } from "@/lib/api";
 import { formatCompact, formatInt, formatPercent, utcStamp } from "@/lib/format";
+import { pageMeta } from "@/lib/seo-meta";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbLd, datasetLd, type JsonLdObject } from "@/lib/seo";
+import { absolute } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Methodology",
+export const metadata: Metadata = pageMeta({
+  title: "Methodology — how Nigeria's population is calculated",
   description:
-    "The weighted-ensemble formula, active weights, confidence-interval derivation, verification gate and source datasets behind Nigeria's live population estimate.",
-};
+    "The inverse-variance formula, the active source weights, the Monte-Carlo derivation of the confidence interval and every cited dataset behind Nigeria's live population estimate.",
+  keywords: [
+    "Nigeria population methodology",
+    "how is Nigeria's population calculated",
+    "inverse variance ensemble population",
+    "UN WPP Nigeria projection",
+    "GRID3 WorldPop Nigeria",
+    "NPC NBS projection 2022",
+  ],
+  path: "/methodology",
+});
 
 const ENDPOINTS = [
   { method: "GET", path: "/api/v1/population/live", note: "Ticker payload: server UTC, population, velocity, flows, CI" },
@@ -49,8 +62,27 @@ export default async function MethodologyPage() {
   const totalWeight = methodology.members.reduce((acc, member) => acc + member.weight, 0);
   const anchor = methodology.members.reduce((acc, member) => acc + member.value * member.weight, 0);
 
+  const graph: JsonLdObject[] = [
+    datasetLd(live),
+    {
+      "@type": "TechArticle",
+      headline: "How Nigeria's live population number is produced",
+      about: { "@id": `${absolute("/")}#dataset` },
+      url: absolute("/methodology"),
+      inLanguage: "en-NG",
+      isPartOf: { "@id": `${absolute("/")}#website` },
+      proficiencyLevel: "Expert",
+      dependencies: "UN WPP 2024, World Bank SP.POP.TOTL, GRID3/WorldPop v3.0, NPC/NBS 2022",
+    },
+    breadcrumbLd([
+      { name: "Home", path: "/" },
+      { name: "Methodology", path: "/methodology" },
+    ]),
+  ];
+
   return (
     <article className="shell max-w-4xl py-12 lg:py-16">
+      <JsonLd data={graph} />
       <Link href="/" className="inline-flex items-center gap-2 text-[11.5px] text-white/45 hover:text-naija-300">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
         Back to live estimate

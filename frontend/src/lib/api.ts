@@ -57,3 +57,31 @@ export async function fetchDashboard() {
   ]);
   return { live, states, zones, news, sources };
 }
+
+/**
+ * Cached variant used by statically generated, revalidated pages (state pages,
+ * the state index). `cache: "no-store"` above is right for the live ticker but
+ * would force every SEO page to render dynamically; these pages are fine with
+ * a 15-minute-old figure because the page states its anchor explicitly.
+ */
+async function getCached<T>(path: string, seconds: number): Promise<T | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(`${BACKEND}${path}`, {
+      next: { revalidate: seconds },
+      signal: controller.signal,
+      headers: { accept: "application/json" },
+    });
+    if (!response.ok) throw new Error(`${path} → ${response.status}`);
+    return (await response.json()) as T;
+  } catch (error) {
+    console.error(`[api] ${path} failed:`, error instanceof Error ? error.message : error);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const fetchStatesCached = (seconds = 900) =>
+  getCached<StatesPayload>("/api/v1/population/states", seconds);

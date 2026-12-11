@@ -8,6 +8,11 @@ institutional signals from NPC, NIMC and NBS.
 > **Estimates, not enumeration.** Nigeria's last census was in 2006. Every figure here is a model
 > output with a dated anchor, cited inputs and a confidence margin — never presented as a count.
 
+**Live on Vercel:** [naijacensor.vercel.app](https://naijacensor.vercel.app) (frontend) ·
+[naijacensor-api.vercel.app/api/v1/health](https://naijacensor-api.vercel.app/api/v1/health) (API).
+Both deployments build from `main`; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) §0 for the
+serverless caveats that apply to the live instance.
+
 ---
 
 ## What's inside
@@ -31,6 +36,7 @@ institutional signals from NPC, NIMC and NBS.
 | FR-04 | AI news ingestion with a verification gate | `services/news.py`, Gemini schema, `POST /internal/sync` |
 | FR-05 | 36 states + FCT explorer, **live per-state counts** (sort, filter, export) | `StateExplorer.tsx`, `GET /api/v1/population/states` |
 | FR-06 | Methodology & source transparency | `/methodology`, `GET /api/v1/methodology` |
+| SEO | 41 indexable URLs, Dataset/FAQ/ItemList/Breadcrumb structured data, per-state pages, sitemap, robots, 1200×630 social card | `src/app/sitemap.ts`, `src/lib/seo.ts`, [docs/SEO.md](docs/SEO.md) |
 | NFR | SSR, semantic HTML, tabular numerals, <50 ms API | force-dynamic SSR, `font-variant-numeric`, SQLite/Redis cache |
 
 ---
