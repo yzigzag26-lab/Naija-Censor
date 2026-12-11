@@ -63,13 +63,19 @@ Twitter card and `hreflang` alternates.
 1. **Add the property.** Choose *URL prefix* → `https://naijacensor.vercel.app`
    (or, if you later attach a custom domain, add that as a *Domain* property and
    verify by DNS).
-2. **Verify.** Any of these work without touching code:
+2. **Verify.** The HTML-file method is already wired up: Google's
+   `google68071db9e2fb44d6.html` is committed at `frontend/public/` and is served
+   verbatim from the site root (`https://naijacensor.vercel.app/google68071db9e2fb44d6.html`
+   → `google-site-verification: google68071db9e2fb44d6.html`). Click **Verify** in
+   Search Console; do not delete that file, Google re-checks it.
+   The alternatives remain available:
    - **HTML tag** — copy the `content` value from Google's meta tag, add it in
      Vercel → project `naijacensor` → Settings → Environment Variables as
      `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, then redeploy. The tag is emitted by
      `src/app/layout.tsx` only when the variable is set.
    - **HTML file** — drop Google's verification file (any `google*.html`) into
-     `frontend/public/` and redeploy; it is served from the site root.
+     `frontend/public/` and redeploy; it is served from the site root. (Currently
+     `google68071db9e2fb44d6.html`.)
    - **DNS** — only once a custom domain exists.
 3. **Submit the sitemap** → `https://naijacensor.vercel.app/sitemap.xml`.
 4. **Request indexing** for `/`, `/states`, `/states/kano`, `/states/lagos` and
